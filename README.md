@@ -1,6 +1,6 @@
 [![Grave Shift](docs/grave-shift.svg)](https://tbsolli.github.io/zombie/)
 
-<p align="center"><strong><a href="https://tbsolli.github.io/zombie/">Play Grave Shift</a></strong> · <a href="#how-to-play">How to play</a> · <a href="#run-locally">Run locally</a></p>
+<p align="center"><strong><a href="https://tbsolli.github.io/zombie/">Play Grave Shift</a></strong> · <a href="#how-to-play">How to play</a> · <a href="#run-locally">Run locally</a> · <a href="https://tbsolli.github.io/">All projects</a></p>
 
 Send a zombie crew up a mine shaft, then take the wheel of a bulldozer while they work. Both mines share a gold balance, so a good run at the crusher can buy the Power upgrade your crew needs.
 
@@ -9,6 +9,12 @@ Send a zombie crew up a mine shaft, then take the wheel of a bulldozer while the
   <img src="docs/dozer.png" width="31%" alt="A yellow bulldozer pushing silver toward the first crusher">
   <img src="docs/garage.png" width="31%" alt="Garage with the Neon finish selected and three equipment upgrades">
 </p>
+
+## Two mines, one gold balance
+
+| Zombie Mine | Dozer | Garage |
+| --- | --- | --- |
+| Merge your crew and clear shafts | Push minerals into crushers across 24 stages | Upgrade the blade, traction and guards |
 
 ## How to play
 
