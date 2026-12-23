@@ -211,14 +211,15 @@
     </main>
     <dialog>
       <h1>GRAVE SHIFT</h1>
-      <p>Zombie Mine • v2.2</p>
+      <p>Zombie Mine • v2.3</p>
       <p>
         Drag a zombie to an exposed block or tap a target. Merge matching levels for a stronger
         miner. Hit TNT to blast nearby blocks. Clear every block to descend.
       </p>
       <p>
-        Power boosts damage and swing speed. Gold Value increases payouts. Spawn Level improves new
-        hires.
+        Each three shafts require one more Power level. Upgrade Power to resume mining, or use the
+        Dozer to earn gold. Power also boosts damage and swing speed. Gold Value increases payouts.
+        Spawn Level improves new hires.
       </p>
       <p>
         Choose Dozer to collect minerals. Drag to drive, then return to the purple crusher. Both
@@ -295,6 +296,9 @@
       // Accumulate fractional gold so even small upgrades benefit silver.
       const goldBonus = () => 1 + (2 * levels[1]) / (20 + levels[1]);
       const depthBonus = () => 1 + (game.depth - 1) / (game.depth + 49);
+      // Fixed depth milestones keep upgrades meaningful even when workers merge.
+      const requiredPower = (depth = game.depth) => 1 + Math.floor((depth - 1) / 3);
+      const powerLocked = () => levels[0] + 1 < requiredPower();
       const hardness = (depth) => 1 + 0.16 * (depth - 1);
       const blockHP = (type, depth) =>
         type === "tnt" ? 1 : Math.ceil(health[type] * hardness(depth));
@@ -386,7 +390,9 @@
       // Purchases and merging
       const hirePrice = () => 25 + 12 * game.hired + 3 * game.hired ** 2;
       const cost = (i) =>
-        [60, 90, 300][i] + [35, 50, 250][i] * levels[i] + [6, 10, 100][i] * levels[i] ** 2;
+        Math.ceil(
+          [60, 90, 300][i] + [18, 50, 250][i] * levels[i] + [0.3, 10, 100][i] * levels[i] ** 2,
+        );
       function spawn() {
         const w = worker(1 + levels[2]);
         crew.push(w);
@@ -467,6 +473,7 @@
         label(X(i), Y(i), "+" + value, "#ffe564");
       }
       function hit(i, power) {
+        if (powerLocked()) return;
         if (!alive(i)) return;
         const tile = game.tiles[i],
           { type } = tile;
@@ -553,7 +560,7 @@
 
       // Worker AI: favor adjacent targets, then the closest available face.
       function mine(w, dt) {
-        if (w === drag?.w) return;
+        if (w === drag?.w || powerLocked()) return;
         if (w.active && !alive(w.target)) {
           let best = Infinity;
           const previous = w.target;
@@ -802,7 +809,11 @@
         box(0, 601, 450, 6, "#49495e");
         box(114, 568, 222, 37, "#15182a", 10);
         text(
-          scroll ? "GATE OPEN" : "CLEAR TO UNLOCK",
+          scroll
+            ? "GATE OPEN"
+            : powerLocked()
+              ? "NEED POWER " + requiredPower()
+              : "CLEAR TO UNLOCK",
           235,
           587,
           15,
@@ -867,8 +878,24 @@
           yard.controls();
           return;
         }
-        const help =
-          time < expiry
+        const locked = powerLocked();
+        const next = requiredPower(game.depth + 1);
+        const status = locked
+          ? "Mining paused  •  Power " + (1 + levels[0]) + " / " + requiredPower()
+          : "Power " +
+            (levels[0] + 1) +
+            "  •  Required " +
+            requiredPower() +
+            "  •  Next shaft " +
+            next;
+        box(20, 614, 410, 32, "#111528ed", 10);
+        text(status, 225, 630, 15, locked || next > levels[0] + 1 ? "#ffca55" : "#86efbf");
+        upgrades[0].classList.toggle("green", locked);
+        const help = locked
+          ? game.gold >= cost(0)
+            ? "Upgrade Power below to resume"
+            : "Use Dozer to earn gold for Power"
+          : time < expiry
             ? message
             : drag
               ? "Drop on a lit block or matching zombie"
