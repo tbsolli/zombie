@@ -210,6 +210,47 @@
         font-size: 14px;
         border-radius: 10px;
       }
+
+      #shop {
+        background: linear-gradient(#a764e5, #5833a7);
+      }
+      #workshop {
+        padding: 16px;
+        max-height: 94dvh;
+        overflow: auto;
+      }
+      #workshop button {
+        font-size: 14px;
+        padding: 8px;
+        margin: 4px 0;
+        border-radius: 10px;
+      }
+      #workshop p {
+        margin: 5px 0;
+      }
+      #styles {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      #styles button {
+        border-bottom: 4px solid var(--paint);
+        font-size: 12px;
+      }
+      #styles [aria-pressed="true"] {
+        outline: 2px solid #ffe17b;
+      }
+      #preview {
+        width: 110px;
+        height: 108px;
+        margin: auto;
+      }
+      #garage {
+        gap: 1.3cqw;
+      }
+      #garage button {
+        font-size: 3cqw;
+      }
     </style>
   </head>
   <body>
@@ -247,13 +288,14 @@
         <button id="back">← Zombie Mine</button><button id="unlock"></button>
       </nav>
       <footer id="garage" hidden>
-        <button>Bulldozer<small></small><b></b></button><button>Engine<small></small><b></b></button
-        ><button>Crusher<small></small><b></b></button>
+        <button>Blade<small></small><b></b></button><button>Engine<small></small><b></b></button
+        ><button>Crusher<small></small><b></b></button
+        ><button id="shop">Garage<small>Build & paint</small>⚙</button>
       </footer>
     </main>
     <dialog>
       <h1>GRAVE SHIFT</h1>
-      <p>Zombie Mine • v2.4</p>
+      <p>Zombie Mine • v2.5</p>
       <p>
         Tap a zombie to manage it. Drag it onto a block or tap a target. Merge matching levels for a
         stronger miner. Hit TNT to blast nearby blocks. Start at the bottom and clear every block to
@@ -265,9 +307,9 @@
         Spawn Level improves new hires.
       </p>
       <p>
-        Choose Dozer and hold above the blade to climb. Follow the arrows to a purple crusher to
-        unload. Each tier has three crushers. Drive up to a striped gate and buy access to the next
-        tier. Both mines share gold.
+        Choose Dozer and hold above the blade to climb. Push loose minerals into the purple rollers
+        to earn gold. Turn gently to keep the pile together. Each tier has three crushers. Drive up
+        to a striped gate and buy access to the next tier. Both mines share gold.
       </p>
       <button class="green" id="resume">Resume</button>
       <button id="update">↻ Update Game</button>
@@ -282,6 +324,15 @@
       <button id="recruit"></button>
       <button id="sell"></button>
       <button id="done">Back to mine</button>
+    </dialog>
+    <dialog id="workshop">
+      <h1>Garage</h1>
+      <p id="balance"></p>
+      <canvas id="preview" width="220" height="216"></canvas>
+      <div id="styles"></div>
+      <p>Choose a finish. All designs are free.</p>
+      <div id="parts"></div>
+      <button class="green" id="return">Back to mine</button>
     </dialog>
     <script>
       "use strict";
@@ -1002,10 +1053,10 @@
         if (driving) {
           const s = game.dozer;
           box(0, 0, 450, 130, "#161e34", 0);
-          text(yard.name().toUpperCase(), 72, 24, 17);
-          text(s.bag.length + " / " + yard.capacity(), 188, 24, 16, "#ffde73");
+          text(yard.name().toUpperCase(), 79, 24, 16);
+          text(yard.stage() + " / 24", 188, 24, 16, "#ffde73");
           box(20, 42, 199, 9, "#080f22");
-          box(20, 42, (199 * s.bag.length) / yard.capacity(), 9, "#ffbb38");
+          box(20, 42, 199 * yard.progress(), 9, "#ffbb38");
         } else {
           const done = game.tiles.filter((t) => !t.hp).length;
           box(0, 0, 450, 132, "#161e34", 0);
@@ -1141,11 +1192,35 @@
           delete game.dozer.cash;
         }
         const s = game.dozer;
-        const names = ["Silver", "Gold", "Emerald", "Diamond"],
-          prices = [0, 350, 1800, 6000],
-          values = [1, 2, 4, 7];
-        const cap = () => 15 + s.size * 10,
-          rand = Math.random;
+        const names = [
+            "Silver",
+            "Gold",
+            "Emerald",
+            "Diamond",
+            "Ruby",
+            "Amethyst",
+            "Cobalt",
+            "Opal",
+          ],
+          prices = [0, 350, 1800, 6000, 10500, 16500, 23500, 32000],
+          values = [1, 2, 4, 7, 10, 13, 16, 20],
+          lastTier = names.length - 1;
+        const rand = Math.random;
+        const finishes = [
+          ["Quarry", "#ffb408", "#fff18c", "#9c510b"],
+          ["Glacier", "#37caff", "#e1ffff", "#215193"],
+          ["Inferno", "#f34229", "#ffd052", "#942233"],
+          ["Viper", "#8dde22", "#ecff99", "#266334"],
+          ["Neon", "#af58ff", "#54f8ef", "#492876"],
+          ["Onyx", "#43516c", "#ff9164", "#182132"],
+        ];
+        s.paint ??= 0;
+        s.grip ??= 0;
+        s.wings ??= 0;
+        s.intake ??= 0;
+        const blade = () => 36 + 4 * s.size,
+          lip = () => 5 + 3 * s.wings;
+        const roller = () => 63 + 6 * s.intake;
         // A single vertical road with three stations per mineral tier.
         // World Y decreases as the dozer climbs. Only the viewport moves.
         const spacing = 480,
@@ -1156,31 +1231,35 @@
         const stationAt = (y) =>
           clamp(Math.floor((barrier(0) - y) / spacing), 0, names.length * stations - 1);
         const tierAt = (y) => Math.floor(stationAt(y) / stations);
+        // Leave space between the pile, rollers and gate for turning.
+        const mill = (n) => dock(n) - 312;
         function populate(n) {
           const tier = Math.floor(n / stations);
-          for (let j = 0; j < 11; j++)
-            for (let i = 0; i < 15; i++) {
-              const x = 45 + i * 22 + rand() * 7;
-              const y = dock(n) - 135 - j * 21 - rand() * 8;
-              if (Math.abs(x - 200) > 120 + rand() * 60) continue;
+          for (let row = 0; row < 7; row++)
+            for (let col = 0; col < 12; col++) {
+              const px = 48 + col * 27 + (row % 2) * 8 + rand() * 5;
+              if (row === 0 && Math.abs(px - 200) > 110) continue;
               s.rocks.push({
                 n,
-                x,
-                y,
-                k: rand() < 0.78 ? tier : Math.floor(rand() * (tier + 1)),
-                r: 13 + rand() * 5,
+                x: px,
+                y: dock(n) - 88 - row * 25 - rand() * 5,
+                k: rand() < 0.8 ? tier : Math.floor(rand() * (tier + 1)),
+                r: 9 + rand() * 3,
               });
             }
         }
-        if (!s.road) {
-          // Keep unlocks, cargo and machinery; replace the old single-screen pile.
-          s.road = 1;
+        if (s.road !== 2) {
+          s.road = 2;
           s.rocks = [];
-          s.x = 200;
-          s.y = 434;
-          s.angle = 0;
+          s.queue.push(...s.bag);
+          s.bag = [];
+          s.x ??= 200;
+          s.y ??= 513;
+          s.angle ??= 0;
+          if (s.y >= 400) s.y = 513;
           for (let n = 0; n < names.length * stations; n++) populate(n);
         }
+        s.y = clamp(s.y, limit(), 522);
         let { x, y, angle } = s;
         let target = null,
           held = null,
@@ -1188,49 +1267,100 @@
           particles = [];
         const camera = () => Math.min(0, y - 343);
         const nearest = () =>
-          clamp(Math.round((522 - y) / spacing), 0, (s.level + 1) * stations - 1);
+          clamp(Math.round((mill(0) - y) / spacing), 0, (s.level + 1) * stations - 1);
         const nearGate = () => y <= limit() + 125;
         const scale = 1.08,
           left = 9,
           top = 42;
-        const keys = ["size", "speed", "crusher"],
-          buttons = [...document.querySelectorAll("#garage button")];
-        const price = (i) => [50, 65, 80][i] * (1 + s[keys[i]]) ** 2;
-        buttons.forEach(
-          (button, i) =>
-            (button.onclick = () => {
-              if (s[keys[i]] >= 5 || game.gold < price(i)) return;
-              game.gold -= price(i);
-              s[keys[i]]++;
-              save();
+        const keys = ["size", "speed", "crusher", "grip", "wings", "intake"];
+        const buttons = [...document.querySelectorAll("#garage button:not(#shop)")];
+        const maxLevel = 10;
+        const price = (i) => [50, 65, 80, 55, 75, 90][i] * (1 + s[keys[i]]) ** 2;
+        function purchase(i) {
+          if (s[keys[i]] >= maxLevel || game.gold < price(i)) return;
+          game.gold -= price(i);
+          s[keys[i]]++;
+          save();
+        }
+        buttons.forEach((button, i) => (button.onclick = () => purchase(i)));
+        const workshop = $("#workshop");
+        $("#shop").onclick = () => {
+          release(true);
+          workshop.showModal();
+          customize();
+        };
+        $("#return").onclick = () => workshop.close();
+        function customize() {
+          $("#balance").textContent = finishes[s.paint][0] + " • " + game.gold + " gold";
+          $("#styles").replaceChildren(
+            ...finishes.map(([name, color], i) => {
+              const b = document.createElement("button");
+              b.textContent = name;
+              b.style.setProperty("--paint", color);
+              b.setAttribute("aria-pressed", i === s.paint);
+              b.onclick = () => {
+                s.paint = i;
+                save();
+                customize();
+              };
+              return b;
             }),
-        );
+          );
+          $("#parts").replaceChildren(
+            ...[
+              "Traction · Push heavier piles",
+              "Side guards · Reduce spills",
+              "Intake · Widen rollers",
+            ].map((title, j) => {
+              const i = j + 3,
+                lv = s[keys[i]],
+                b = document.createElement("button");
+              b.textContent = title;
+              const detail = document.createElement("div");
+              detail.style.color = "#ffe076";
+              detail.style.fontSize = "12px";
+              detail.textContent =
+                "Level " + lv + "/10" + (lv === maxLevel ? "" : " • " + price(i) + " gold");
+              b.append(detail);
+              b.disabled = lv === maxLevel || game.gold < price(i);
+              b.onclick = () => {
+                purchase(i);
+                customize();
+              };
+              return b;
+            }),
+          );
+          c = $("#preview").getContext("2d");
+          c.clearRect(0, 0, 220, 216);
+          c.save();
+          c.translate(110, 128);
+          c.scale(1.38, 1.38);
+          machine(true);
+          c.restore();
+          c = ctx;
+        }
         const unlock = $("#unlock");
         unlock.onclick = () => {
-          if (s.level >= 3 || !nearGate() || game.gold < prices[s.level + 1]) return;
+          if (s.level >= lastTier || !nearGate() || game.gold < prices[s.level + 1]) return;
           game.gold -= prices[++s.level];
           release(true);
           save();
         };
         function controls() {
-          const dy = dock(nearest()) - y;
+          const dy = mill(nearest()) - y;
           const route =
             (Math.abs(dy) < 55 ? (x > 200 ? "←" : "→") : dy < 0 ? "↑" : "↓") +
             " Crusher " +
             (nearest() + 1);
           const tip = nearGate()
-            ? s.level === 3
+            ? s.level === lastTier
               ? "Summit reached • " + route
               : game.gold >= prices[s.level + 1]
                 ? "Gate reached • Tap Unlock above"
                 : "Need " + format(prices[s.level + 1] - game.gold) + " gold • " + route
-            : s.bag.length >= cap()
-              ? "Load full • " + route
-              : s.queue.length
-                ? "Crushing • " + s.queue.length + " left"
-                : s.bag.length
-                  ? route + " • Drive onto the rollers"
-                  : "Hold above the dozer to climb";
+            : s.queue.length
+              ? "Crushing • " + s.queue.length + " left"
+              : "Push ore into the rollers • " + route;
           box(0, 659, 450, 35, "#161e34", 0);
           text(tip, 225, 677, 16, "#fff", true);
           const set = (el, value) => {
@@ -1238,20 +1368,20 @@
           };
           set(
             unlock,
-            s.level === 3
+            s.level === lastTier
               ? "All gates open"
               : nearGate()
                 ? "Unlock " + names[s.level + 1] + " • " + prices[s.level + 1]
                 : "↑ " + names[s.level + 1] + " gate • " + Math.ceil((y - limit()) / 10) + " m",
           );
-          unlock.disabled = s.level === 3 || !nearGate() || game.gold < prices[s.level + 1];
+          unlock.disabled = s.level === lastTier || !nearGate() || game.gold < prices[s.level + 1];
           buttons.forEach((button, i) => {
             const lv = s[keys[i]],
-              max = lv === 5;
+              max = lv === maxLevel;
             button.disabled = max || game.gold < price(i);
             set(
               button.querySelector("small"),
-              [cap() + " capacity", "Speed " + (lv + 1), "Rate " + (lv + 1)][i],
+              ["Width " + blade() * 2, "Speed " + (lv + 1), "Rate " + (lv + 1)][i],
             );
             set(button.querySelector("b"), max ? "MAX" : price(i));
           });
@@ -1265,7 +1395,7 @@
           canvas.setAttribute(
             "aria-label",
             on
-              ? "Drag to drive the bulldozer and unload at the crusher"
+              ? "Push minerals into the crusher with the bulldozer"
               : "Drag a zombie onto an exposed block to mine",
           );
           save();
@@ -1292,47 +1422,159 @@
           held = null;
           if (cancel) target = null;
         }
+        // Fixed substeps keep the rotating blade from skipping through small rocks.
+        // Resolve contacts in blade space; displaced rocks carry momentum to neighbors.
+        let pressure = 0;
+        const depleted = new Set(
+          Array.from({ length: names.length * stations }, (_, n) => n).filter(
+            (n) => s.rocks.filter((a) => a.n === n).length < 80,
+          ),
+        );
+        function simulate(dt, near) {
+          if (held) steer(held);
+          if (target) {
+            const dx = target[0] - x,
+              dy = target[1] - y,
+              d = Math.hypot(dx, dy);
+            if (d < 1) target = null;
+            else {
+              const turn = Math.atan2(dx, -dy) - angle;
+              const delta = Math.atan2(Math.sin(turn), Math.cos(turn));
+              angle += clamp(delta, -5 * dt, 5 * dt);
+              const speed = (158 + 17 * s.speed) / (1 + pressure / (5 + 3 * s.grip));
+              const move = Math.min(d, dt * speed * Math.max(0, Math.cos(delta)));
+              x += (dx / d) * move;
+              y += (dy / d) * move;
+            }
+          }
+          const sin = Math.sin(angle),
+            cos = Math.cos(angle),
+            width = blade();
+          let load = 0;
+          for (const a of near) {
+            a.ox = a.x;
+            a.oy = a.y;
+            a.x += (a.vx || 0) * dt;
+            a.y += (a.vy || 0) * dt;
+          }
+          // A local spatial grid limits collision tests to neighboring cells.
+          const bins = new Map();
+          for (let pass = 0; pass < 4; pass++) {
+            bins.clear();
+            for (const a of near) {
+              const bin = Math.floor(a.x / 26) + 32 * Math.floor(a.y / 26);
+              for (let row = -32; row <= 32; row += 32)
+                for (let col = -1; col <= 1; col++) {
+                  const bucket = bins.get(bin + row + col);
+                  if (!bucket) continue;
+                  for (const b of bucket) {
+                    const dx = a.x - b.x,
+                      dy = a.y - b.y,
+                      rr = a.r + b.r,
+                      d2 = dx * dx + dy * dy;
+                    if (d2 >= rr * rr) continue;
+                    const d = Math.sqrt(d2) || 0.001,
+                      p = ((rr - d) * 0.5) / d;
+                    const mx = d2 ? dx * p : rr / 2,
+                      my = dy * p;
+                    a.x += mx;
+                    a.y += my;
+                    b.x -= mx;
+                    b.y -= my;
+                  }
+                }
+              if (!bins.has(bin)) bins.set(bin, []);
+              bins.get(bin).push(a);
+            }
+            for (const a of near) {
+              const dx = a.x - x,
+                dy = a.y - y;
+              let u = dx * cos + dy * sin,
+                v = dx * sin - dy * cos;
+              if (Math.abs(u) < width + 15 && v > -43 && v < 55 + lip()) {
+                // Track housing, blade face, and two forward-facing side guards.
+                const body = Math.hypot(u, v);
+                if (body < 25 + a.r) {
+                  const f = (25 + a.r) / (body || 1);
+                  u *= f;
+                  v *= f;
+                }
+                if (Math.abs(u) < width + 3 && v > 24 && v < 38 + a.r) {
+                  if (pass === 0) load++;
+                  v = 38 + a.r;
+                }
+                for (const side of [-1, 1]) {
+                  const du = u - side * width,
+                    dv = v - clamp(v, 31, 38 + lip());
+                  const dist = Math.hypot(du, dv);
+                  if (dist < a.r + 3) {
+                    const push = (a.r + 3 - dist) / (dist || 1);
+                    u += du * push;
+                    v += dv * push;
+                  }
+                }
+                a.x = x + u * cos + v * sin;
+                a.y = y + u * sin - v * cos;
+              }
+              a.x = clamp(a.x, 23 + a.r, 377 - a.r);
+              a.y = clamp(a.y, barrier(s.level + 1) + 22 + a.r, 568 - a.r);
+            }
+          }
+          pressure += 0.25 * (load - pressure);
+          for (const a of near) {
+            a.vx = clamp((a.x - a.ox) / dt, -320, 320) * 0.88;
+            a.vy = clamp((a.y - a.oy) / dt, -320, 320) * 0.88;
+            const n = clamp(Math.round((mill(0) - a.y) / spacing), 0, (s.level + 1) * stations - 1);
+            if (
+              Math.abs(a.x - 200) < roller() + a.r * 0.5 &&
+              Math.abs(a.y - mill(n)) < 30 + a.r * 0.6
+            ) {
+              a.gone = true;
+              depleted.add(a.n);
+              s.queue.push(a.k);
+              s.lastDock = n;
+            }
+          }
+        }
         function step(dt) {
-          if (game.driving) {
-            if (held) steer(held);
-            if (target) {
-              let dx = target[0] - x,
-                dy = target[1] - y,
-                d = Math.hypot(dx, dy);
-              if (d < 2) target = null;
-              else {
-                angle = Math.atan2(dx, -dy);
-                let f = Math.min(1, (dt * (163 + 36 * s.speed)) / d);
-                x += dx * f;
-                y += dy * f;
-              }
+          if (game.driving && dt > 0) {
+            const near = s.rocks.filter(
+              (a) => Math.abs(a.y - y) < 390 && a.n < (s.level + 1) * stations,
+            );
+            const count = Math.ceil(dt * 90);
+            for (let i = 0; i < count; i++) {
+              simulate(dt / count, near);
+              for (let j = near.length - 1; j >= 0; j--) if (near[j].gone) near.splice(j, 1);
             }
-            for (let i = s.rocks.length - 1; i >= 0 && s.bag.length < cap(); i--) {
-              let a = s.rocks[i];
-              if (
-                a.n < (s.level + 1) * stations &&
-                Math.abs(y - a.y) < 65 &&
-                Math.hypot(x - a.x, y - a.y) < 39 + 4 * s.size
-              ) {
-                s.rocks.splice(i, 1);
-                s.bag.push(a.k);
-                particles.push({ ...a, life: 0.27 });
-              }
+            s.rocks = s.rocks.filter((a) => !a.gone);
+            for (const a of near) {
+              a.ox = a.oy = undefined;
             }
-            if (s.bag.length && Math.hypot(x - 200, y - dock(nearest())) < 64) {
-              s.queue.push(...s.bag);
-              s.bag = [];
-              s.lastDock = nearest();
-              const occupied = new Set(s.rocks.map((a) => a.n));
-              for (let n = 0; n < (s.level + 1) * stations; n++) if (!occupied.has(n)) populate(n);
-              save();
+            // Restock mined stretches out of sight so the player can earn at a locked gate.
+            for (const n of depleted) {
+              if (Math.abs(y - (dock(n) - 160)) < 540) continue;
+              // Keep displaced pieces. Refill only vacant spots, never more than the original count.
+              let needed = 80 - s.rocks.filter((a) => a.n === n).length;
+              const start = s.rocks.length;
+              populate(n);
+              const candidates = s.rocks.splice(start);
+              const local = s.rocks.filter((a) => Math.abs(a.y - (dock(n) - 160)) < 150);
+              for (const ore of candidates) {
+                if (needed <= 0) break;
+                if (local.some((a) => (a.x - ore.x) ** 2 + (a.y - ore.y) ** 2 < (a.r + ore.r) ** 2))
+                  continue;
+                s.rocks.push(ore);
+                local.push(ore);
+                needed--;
+              }
+              depleted.delete(n);
             }
             Object.assign(s, { x, y, angle });
           }
           if (s.queue.length && (grind -= dt) <= 0) {
             const v = credit(values[s.queue.shift()]);
             grind = 0.17 / (1 + s.crusher * 0.55);
-            particles.push({ x: 225 + rand() * 44, y: dock(s.lastDock || 0) - 15, v, life: 0.65 });
+            particles.push({ x: 225 + rand() * 44, y: mill(s.lastDock || 0) - 15, v, life: 0.65 });
             if (!s.queue.length) save();
           }
           particles = particles.filter((p) => (p.life -= dt) > 0);
@@ -1342,6 +1584,10 @@
           ["#994107", "#ec8e09", "#ffcf23", "#fff8a1", "#ffb00b"],
           ["#005655", "#029d7c", "#38efaa", "#bcffdc", "#09ca88"],
           ["#11468a", "#168de8", "#73f5ff", "#efffff", "#3bd2ff"],
+          ["#701132", "#cb1946", "#ff4960", "#ffdbd7", "#e4214d"],
+          ["#3e1466", "#8838c4", "#ce80ff", "#f8d4ff", "#ac56e8"],
+          ["#101c68", "#284dc7", "#548cff", "#cfedff", "#245beb"],
+          ["#326078", "#fe90cb", "#aaffeb", "#ffffff", "#9abaff"],
           ["#201439", "#38205e", "#704596", "#9967b1", "#583280"],
         ];
         let c = ctx;
@@ -1358,12 +1604,12 @@
           c.closePath();
           c.fill();
         }
-        function rock(x, y, r, k) {
+        function rock(x, y, r, k, rotation = Math.sin(x * 12) * 0.44) {
           let a = palettes[k];
           c.save();
           c.translate(x, y);
           c.scale(r, r);
-          c.rotate(Math.sin(x * 12) * 0.44);
+          c.rotate(rotation);
           poly(a[0], -1, 0.2, -0.6, -0.65, 0.2, -0.9, 0.95, -0.25, 0.85, 0.6, 0.1, 1, -0.7, 0.8);
           poly(a[1], -1, 0.2, -0.6, -0.65, 0, -0.86, 0.05, 0.78, -0.68, 0.62);
           poly(a[4], 0, -0.86, 0.95, -0.25, 0.8, 0.45, 0.05, 0.78, -0.28, 0.18);
@@ -1392,34 +1638,61 @@
           for (let i = -1; i < 13; i++) {
             let u = i * 35 + rand() * 16,
               v = j * 35 + rand() * 18;
-            if (u < 23 || u > 380) rock(u, v, 26 + rand() * 25, 4);
+            if (u < 23 || u > 380) rock(u, v, 26 + rand() * 25, names.length);
           }
         c = ctx;
-        function machine(t) {
+        // Paint kits have distinct cab roofs, trim, lamps and blade patterns.
+        function machine(preview = false) {
           c.save();
-          c.translate(x, y);
-          c.rotate(angle);
-          let z = 1 + s.size * 0.095;
-          c.scale(z, z);
-          box(-24, -18, 50, 53, "#170e2788", 12);
-          for (let i of [-22, 11]) {
-            box(i, -21, 12, 47, "#19152a");
-            for (let j = 0; j < 7; j++) box(i + 1, -19 + j * 6, 10, 3, "#515064");
+          if (!preview) {
+            c.translate(x, y);
+            c.rotate(angle);
           }
-          box(-15, -24, 30, 51, "#b25507");
-          box(-15, -25, 30, 47, "#ffbf0c");
-          box(-12, -14, 24, 21, "#462733");
-          box(-10, -12, 20, 14, "#54cff4");
-          poly("#bffcff", -9, -11, 3, -11, -9, -3);
-          box(-11, -3, 22, 12, "#ffdf42");
-          for (let j = 0; j < 3; j++) box(-7, 11 + j * 3, 14, 2, "#7e4115");
-          for (let i of [-18, 13]) box(i, -30, 5, 15, "#ffdf42");
-          box(-32, -35, 64, 12, "#a94a09");
-          box(-32, -36, 64, 9, "#ffce17");
-          box(-32, -37, 64, 3, "#fff59a");
-          for (let i = -29; i < 32; i += 10) box(i, -41, 5, 7, "#f3f6fc", 1);
-          for (let i = 0; i < s.bag.length; i += Math.ceil(cap() / 8))
-            rock(-10 + (20 * i) / cap(), 19 + Math.sin(i) * 3, 4, s.bag[i]);
+          const [, paint, accent, shadow] = finishes[s.paint],
+            w = blade();
+          box(-26, -21, 54, 56, "#110c2088", 12);
+          for (const sign of [-1, 1]) {
+            const edge = sign * 19;
+            box(edge - 7, -23, 14, 51, "#101628", 5);
+            for (let j = 0; j < 8; j++) {
+              const ty = -21 + j * 6;
+              box(edge - 6, ty, 12, 4, "#44485a", 1);
+              box(edge - 5, ty, 9, 1, s.grip ? "#96a6bc" : "#737686", 1);
+            }
+            box(sign * 12 - 3, -31, 6, 19, shadow);
+            box(sign * 12 - 2, -29, 4, 15, accent);
+          }
+          box(-15, -23, 30, 52, shadow, 6);
+          box(-15, -25, 30, 49, paint, 6);
+          box(-13, -17, 26, 25, "#15263b", 6);
+          box(-10, -14, 20, 13, "#47a5d9");
+          poly("#baf6ff", -9, -13, 5, -13, -8, -4);
+          box(-12, -3, 24, 11, accent, 3);
+          for (let j = 0; j < 3; j++) box(-8, 11 + j * 4, 16, 2, shadow);
+          for (const i of [-12, 8]) box(i, -23, 4, 5, "#fff7b3", 1);
+          if (s.paint === 1) for (let i of [-8, 0, 8]) box(i - 2, -1, 4, 7, paint, 1);
+          if (s.paint === 2) for (let i of [-10, 0, 10]) poly(shadow, i - 3, 7, i, -6, i + 3, 7);
+          if (s.paint === 3) poly(shadow, -12, -2, 0, 2, 12, -2, 0, 8);
+          if (s.paint === 4) {
+            box(-10, 0, 20, 5, shadow);
+            box(-6, 1, 12, 3, "#ffeafb");
+          }
+          if (s.paint === 5)
+            for (let i of [-16, 11]) {
+              box(i, 6, 5, 19, "#282539");
+              dot(i + 2.5, 9, 3, accent);
+            }
+          box(-w, -37, w * 2, 12, shadow);
+          box(-w, -38, w * 2, 9, paint);
+          box(-w, -39, w * 2, 3, accent);
+          for (let i = -w + 4; i < w - 3; i += 10) {
+            box(i, -41, 5, 5, "#ecf7ff", 1);
+            if (s.paint) poly(shadow, i, -35, i + 5, -35, i + 2, -30, i - 3, -30);
+          }
+          for (const edge of [-w, w]) {
+            box(edge - 3, -38 - lip(), 6, 14 + lip(), shadow, 2);
+            box(edge - 2, -38 - lip(), 4, 9 + lip(), accent, 2);
+          }
           c.restore();
         }
         function draw(t) {
@@ -1428,9 +1701,20 @@
           c.translate(0, -view);
           for (let j = Math.floor(view / 720); j <= Math.floor((view + 720) / 720); j++)
             c.drawImage(bg, 0, 720 * j, 400, 720);
+          for (let n = 0; n < names.length * stations; n++) {
+            const color = palettes[Math.floor(n / stations)][2];
+            const cy = mill(n);
+            if (cy < view - 240 || cy > view + 700) continue;
+            box(0, cy - 94, 400, 480, color + "17", 0);
+            for (let j = 0; j < 3; j++) {
+              const h = cy + 63 + j * 16;
+              poly("#fff7db80", 182, h + 8, 200, h - 2, 218, h + 8, 200, h + 4);
+            }
+          }
           for (let a of s.rocks) {
             if (a.y < view + 50 || a.y > view + 640) continue;
-            rock(a.x, a.y, a.r, a.k);
+            box(a.x - a.r, a.y - 0.5 * a.r, a.r * 2, a.r * 1.8, "#170c2244", a.r);
+            rock(a.x, a.y, a.r * 1.12, a.k, (a.x + a.y) * 0.023);
             if (Math.sin(a.x + t * 0.003) > 0.982) {
               c.fillStyle = "white";
               c.font = "22px sans-serif";
@@ -1438,27 +1722,29 @@
             }
           }
           for (let n = 0; n < names.length * stations; n++) {
-            const cy = dock(n);
+            const cy = mill(n);
             if (cy < view + 20 || cy > view + 650) continue;
             c.save();
-            c.translate(0, cy - 540);
+            c.translate(200, cy);
+            c.scale(roller() / 63, 1);
+            c.translate(-200, -530);
             box(129, 503, 142, 87, "#271036", 14);
             box(129, 496, 142, 87, "#c390ff", 14);
             box(133, 500, 134, 79, "#782cbd", 12);
             box(141, 507, 118, 45, "#190f2a");
             for (let j = 0; j < 2; j++)
               for (let i = 0; i < 10; i++) {
-                let h = 5 * Math.sin(i * 3 + (s.queue.length ? t / 55 : 0));
+                let h = 5 * Math.sin(i * 3 + (s.queue.length && s.lastDock === n ? t / 55 : 0));
                 box(145 + i * 11, 511 + j * 19 + h, 9, 15, "#64647e", 2);
                 box(145 + i * 11, 511 + j * 19 + h, 9, 6, "#d6dbfe", 2);
               }
+            c.restore();
             c.textAlign = "center";
             c.font = "900 17px system-ui";
             c.fillStyle = "white";
-            c.fillText("CRUSHER " + (n + 1), 200, 572);
-            c.restore();
+            c.fillText("CRUSHER " + (n + 1), 200, cy + 42);
           }
-          for (let tier = 1; tier <= 4; tier++) {
+          for (let tier = 1; tier <= names.length; tier++) {
             const gy = barrier(tier);
             if (gy < view + 40 || gy > view + 620) continue;
             const locked = tier > s.level;
@@ -1469,7 +1755,7 @@
                 poly("#ffb632", i, gy - 17, i + 12, gy - 17, i, gy + 17, i - 12, gy + 17);
               box(69, gy - 20, 262, 40, "#191d2e", 8);
               text(
-                tier === 4
+                tier === names.length
                   ? "SUMMIT • END OF MINE"
                   : names[tier].toUpperCase() + " LOCKED • " + prices[tier] + " GOLD",
                 200,
@@ -1485,18 +1771,12 @@
               text(names[tier].toUpperCase() + " • OPEN", 200, gy, 14, "#adffbd", true);
             }
           }
-          machine(t);
+          machine();
           for (let p of particles) {
             if (p.v) {
               c.fillStyle = "#ffef68";
               c.fillText("+" + p.v, p.x, p.y - 95 * (0.65 - p.life));
-            } else
-              rock(
-                x + ((p.x - x) * p.life) / 0.27,
-                y + ((p.y - y) * p.life) / 0.27 - 15 * Math.sin(p.life * 12),
-                p.life * 42,
-                p.k,
-              );
+            }
           }
         }
 
@@ -1515,14 +1795,15 @@
           steer,
           release,
           controls,
-          capacity: cap,
+          stage: () => stationAt(y) + 1,
+          progress: () => clamp((513 - y) / (513 - barrier(names.length) - 68), 0, 1),
           name: () => "T" + (tierAt(y) + 1) + " " + names[tierAt(y)],
         };
       })();
 
       let last = performance.now();
       function frame(now) {
-        if (!dialog.open && !roster.open) {
+        if (!dialog.open && !roster.open && !$("#workshop").open) {
           const dt = Math.min(0.06, (now - last) / 1000);
           tick(dt);
           yard.step(dt);
