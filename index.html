@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nb">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="theme-color" content="#15112b">
@@ -27,16 +27,16 @@ p{font-size:14px;color:#e2dcfa;line-height:1.6}
 </style>
 <main>
 <canvas id="pit" width="800" height="1440"></canvas>
-<header><button id="menu" aria-label="Meny">☰</button><div id="load"></div><div id="money"></div></header>
+<header><button id="menu" aria-label="Menu">☰</button><div id="load"></div><div id="money"></div></header>
 <div id="tip"></div>
-<footer><button id="shop" class="gold">↑ Verksted</button><button id="mine"></button></footer>
+<footer><button id="shop" class="gold">↑ Workshop</button><button id="mine"></button></footer>
 </main>
-<dialog id="panel"><section id="content"></section><button onclick="panel.close()">Fortsett</button></dialog>
+<dialog id="panel"><section id="content"></section><button onclick="panel.close()">Resume</button></dialog>
 <script>
-const ctx=pit.getContext('2d'), key='silver-dig-1', names=['Sølv','Gull','Smaragd','Diamant'], prices=[0,100,450,1500], values=[2,6,16,42]
+const ctx=pit.getContext('2d'), key='silver-dig-1', names=['Silver','Gold','Emerald','Diamond'], prices=[0,100,450,1500], values=[2,6,16,42]
 let s={cash:0,level:0,size:0,speed:0,crusher:0,bag:[],queue:[],rocks:[],round:0}
 try{Object.assign(s,JSON.parse(localStorage.getItem(key)))}catch{}
-function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{tip.textContent='Lagring utilgjengelig'}}
+function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{tip.textContent='Saving unavailable'}}
 const cap=()=>15+s.size*10, rand=Math.random
 function populate(){
  for(let j=0;j<14;j++)for(let i=0;i<15;i++){
@@ -57,7 +57,7 @@ pit.onpointermove=e=>{if(pit.hasPointerCapture(e.pointerId))steer(e)}
 pit.onpointercancel=()=>target=null
 function show(html){target=null;content.innerHTML=html;panel.showModal()}
 menu.onclick=()=>{
- show('<h1>SILVER DIG</h1><p>Versjon 1.0</p><p>Trykk eller dra for å styre. Samle mineraler og kjør til kverna. Kjøp større maskiner og åpne nye gruver.</p><button class="gold" id="update">↻ Update Game</button><p id="status"></p>')
+ show('<h1>SILVER DIG</h1><p>Version 1.1</p><p>Tap or drag to steer. Collect minerals and take them to the crusher to earn coins. Upgrade your bulldozer and unlock new mines.</p><button class="gold" id="update">↻ Update Game</button><p id="status"></p>')
  document.querySelector('#update').onclick=async()=>{
   save()
   let url=new URL(location.href)
@@ -65,7 +65,7 @@ menu.onclick=()=>{
   try{
    if(url.protocol!=='file:'&&!(await fetch(url,{cache:'no-store'})).ok)throw Error()
    location.replace(url)
-  }catch{document.querySelector('#status').textContent='Kunne ikke hente spillet. Sjekk nettet.'}
+  }catch{document.querySelector('#status').textContent='Update failed. Check your connection and try again.'}
  }
 }
 function offer(label,cost,action){
@@ -77,15 +77,15 @@ function offer(label,cost,action){
  content.append(b)
 }
 shop.onclick=()=>{
- show('<h1>Verksted</h1><p>◆ '+s.cash+' mynter</p>')
- for(const [k,title,cost] of [['size','Større bulldoser',30],['speed','Raskere motor',45],['crusher','Raskere kvern',55]]){
+ show('<h1>Workshop</h1><p>◆ '+s.cash+' coins</p>')
+ for(const [k,title,cost] of [['size','Bigger bulldozer',30],['speed','Faster engine',45],['crusher','Faster crusher',55]]){
   offer(title+' '+(s[k]+1)+'/6',s[k]<5?cost*3**s[k]:0,()=>s[k]++)
  }
 }
 mine.onclick=()=>{
- show('<h1>Gruver</h1><p>◆ '+s.cash+' mynter</p>'+names.map((n,i)=>'<p>'+(i<=s.level?'✓ ':'')+n+' · '+values[i]+' mynter per stein</p>').join(''))
- if(s.level<3)offer('Åpne '+names[s.level+1],prices[s.level+1],()=>{s.level++;s.rocks=[];populate();x=200;y=434})
- else content.insertAdjacentHTML('beforeend','Alle gruver er åpnet!')
+ show('<h1>Mines</h1><p>◆ '+s.cash+' coins</p>'+names.map((n,i)=>'<p>'+(i<=s.level?'✓ ':'')+n+' · '+values[i]+' coins per rock</p>').join(''))
+ if(s.level<3)offer('Unlock '+names[s.level+1],prices[s.level+1],()=>{s.level++;s.rocks=[];populate();x=200;y=434})
+ else content.insertAdjacentHTML('beforeend','All mines unlocked!')
 }
 function tick(dt,t){
  if(target){
@@ -117,10 +117,10 @@ function tick(dt,t){
  }
  particles=particles.filter(p=>(p.life-=dt)>0)
  money.textContent=s.cash
- load.textContent='Last '+s.bag.length+' / '+cap()
+ load.textContent='Load '+s.bag.length+' / '+cap()
  load.style.setProperty('--n',100*s.bag.length/cap()+'%')
  mine.textContent='⛏ '+names[s.level]+'  ›'
- tip.textContent=t<until?note:s.bag.length>=cap()||!s.rocks.length?'Fullfør turen ved kverna ↓':s.queue.length?'Kverner · '+s.queue.length+' igjen':s.bag.length?'Kjør til kverna for å få mynter':'Dra for å samle mineraler'
+ tip.textContent=t<until?note:s.bag.length>=cap()||!s.rocks.length?'Return to the crusher':s.queue.length?'Crushing · '+s.queue.length+' left':s.bag.length?'Drive to the crusher to earn coins':'Drag to collect minerals'
 }
 onpagehide=save
 document.onvisibilitychange=save
@@ -200,7 +200,7 @@ function draw(t){
   box(145+i*11,511+j*19+h,9,15,'#64647e',2)
   box(145+i*11,511+j*19+h,9,6,'#d6dbfe',2)
  }
- c.textAlign='center';c.font='900 17px system-ui';c.fillStyle='white';c.fillText('KVERN',200,572)
+ c.textAlign='center';c.font='900 17px system-ui';c.fillStyle='white';c.fillText('CRUSHER',200,572)
  machine(t)
  for(let p of particles){
   if(p.v){c.fillStyle='#ffef68';c.fillText('+'+p.v,p.x,p.y-95*(.65-p.life))}
