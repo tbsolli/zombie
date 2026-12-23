@@ -211,7 +211,7 @@
     </main>
     <dialog>
       <h1>GRAVE SHIFT</h1>
-      <p>Zombie Mine • v2.1</p>
+      <p>Zombie Mine • v2.2</p>
       <p>
         Drag a zombie to an exposed block or tap a target. Merge matching levels for a stronger
         miner. Hit TNT to blast nearby blocks. Clear every block to descend.
@@ -247,7 +247,10 @@
         Y = (i) => 257 + Math.floor(i / C) * step;
 
       // Game state. Keep this save separate from the previous bulldozer game.
-      const saveKey = "grave-shift-v2";
+      // Keep the original save untouched. Only convert it before the first v2.2 save.
+      const saveKey = "grave-shift-balanced-v1";
+      const legacyKey = "grave-shift-v2";
+      let migrating = false;
       function worker(level = 1) {
         return { level, x: 225, y: 169, target: -1, active: false, cool: 0, swing: 0 };
       }
@@ -260,7 +263,9 @@
         tiles: [],
       };
       try {
-        game = JSON.parse(localStorage.getItem(saveKey)) || game;
+        const current = localStorage.getItem(saveKey);
+        migrating = !current && !!localStorage.getItem(legacyKey);
+        game = JSON.parse(current || localStorage.getItem(legacyKey)) || game;
       } catch {}
       const { crew, levels } = game;
       let effects = [],
@@ -286,6 +291,34 @@
 
       // Grid generation and exposed edges. A mined neighbor opens a face.
       const health = { earth: 16, rock: 24, gold: 20, chest: 16, tnt: 1 };
+      // Bounded income bonuses: <3x from upgrades and <2x from depth.
+      // Accumulate fractional gold so even small upgrades benefit silver.
+      const goldBonus = () => 1 + (2 * levels[1]) / (20 + levels[1]);
+      const depthBonus = () => 1 + (game.depth - 1) / (game.depth + 49);
+      const hardness = (depth) => 1 + 0.16 * (depth - 1);
+      const blockHP = (type, depth) =>
+        type === "tnt" ? 1 : Math.ceil(health[type] * hardness(depth));
+      function credit(base) {
+        const amount = base * goldBonus() + (game.fraction || 0);
+        const whole = Math.floor(amount + 1e-9);
+        game.fraction = Math.max(0, amount - whole);
+        game.gold += whole;
+        return whole;
+      }
+      // Scale excess legacy wealth once, keeping small balances intact.
+      function rebase(gold) {
+        if (!Number.isFinite(gold)) return 2500;
+        if (gold <= 1000) return gold;
+        return Math.min(2500, 1000 + Math.round(100 * Math.log10(gold / 1000)));
+      }
+      if (migrating) {
+        game.gold = rebase(game.gold ?? Infinity);
+        for (const tile of game.tiles) {
+          const remaining = tile.max ? clamp(tile.hp / tile.max, 0, 1) : 1;
+          tile.max = blockHP(tile.type, game.depth);
+          tile.hp = Math.ceil(tile.max * remaining);
+        }
+      }
       function generate(depth = game.depth) {
         const plan = [
           "earth",
@@ -326,7 +359,7 @@
           }
         }
         return plan.map((type) => {
-          const max = Math.ceil(health[type] * 1.26 ** (depth - 1));
+          const max = blockHP(type, depth);
           return { type, max, hp: max };
         });
       }
@@ -351,8 +384,9 @@
       for (const w of crew) if (!w.active) w.x = home(w);
 
       // Purchases and merging
-      const hirePrice = () => Math.ceil(25 * 1.28 ** game.hired);
-      const cost = (i) => Math.ceil([45, 55, 180][i] * [1.72, 1.85, 3][i] ** levels[i]);
+      const hirePrice = () => 25 + 12 * game.hired + 3 * game.hired ** 2;
+      const cost = (i) =>
+        [60, 90, 300][i] + [35, 50, 250][i] * levels[i] + [6, 10, 100][i] * levels[i] ** 2;
       function spawn() {
         const w = worker(1 + levels[2]);
         crew.push(w);
@@ -421,8 +455,7 @@
         effects.push({ x, y, text, color, vx: 0, vy: -56, life: 0.8 });
       }
       function reward(i, base) {
-        const value = Math.round(base * 1.5 ** levels[1] * 1.18 ** (game.depth - 1));
-        game.gold += value;
+        const value = credit(base * depthBonus());
         for (let n = 0; n < Math.min(12, Math.ceil(base / 2)); n++)
           effects.push({
             coin: true,
@@ -453,11 +486,11 @@
           // Marked broken before recursion, so neighboring barrels only fire once.
           for (let j = 0; j < N; j++)
             if (Math.abs(X(i) - X(j)) <= step && Math.abs(Y(i) - Y(j)) <= step)
-              hit(j, Math.ceil(21 * 1.26 ** (game.depth - 1)));
+              hit(j, Math.ceil(21 * hardness(game.depth)));
         } else if (type === "chest" && crew.length < 8 && random() < 0.45) {
           spawn();
           hint("Treasure! Free zombie");
-        } else reward(i, { gold: 25, chest: 65, earth: 4, rock: 7 }[type]);
+        } else reward(i, { gold: 10, chest: 24, earth: 2, rock: 3 }[type]);
       }
 
       // Pointer controls: drag to assign, park or merge. Taps also work on small screens.
@@ -549,9 +582,9 @@
         w.y += (y - w.y) * f;
         w.swing = Math.max(0, w.swing - dt);
         if (working && d < 6 && (w.cool -= dt) <= 0) {
-          w.cool = 0.8 / (1 + 0.14 * (w.level - 1) + 0.075 * levels[0]);
+          w.cool = 0.8 / (1 + (w.level - 1) / (w.level + 5) + levels[0] / (levels[0] + 25));
           w.swing = 0.24;
-          hit(i, Math.round(4 * 2.1 ** (w.level - 1) * 1.32 ** levels[0]));
+          hit(i, Math.round((4 + 3 * (w.level - 1)) * (1 + 0.12 * levels[0])));
         }
       }
       function tick(dt) {
@@ -853,7 +886,7 @@
           button.disabled = game.gold < cost(i);
           set(
             button.querySelector("small"),
-            i === 1 ? "×" + Number((1.5 ** levels[i]).toFixed(2)) : "Lv. " + (1 + levels[i]),
+            i === 1 ? "×" + Number(goldBonus().toFixed(2)) : "Lv. " + (1 + levels[i]),
           );
           set(button.querySelector("b"), format(cost(i)));
         });
@@ -930,13 +963,13 @@
             rocks: [],
             round: 0,
           };
-          game.gold += game.dozer.cash || 0;
+          game.gold = rebase(game.gold + (game.dozer.cash || 0));
           delete game.dozer.cash;
         }
         const s = game.dozer;
         const names = ["Silver", "Gold", "Emerald", "Diamond"],
-          prices = [0, 100, 450, 1500],
-          values = [2, 6, 16, 42];
+          prices = [0, 350, 1800, 6000],
+          values = [1, 2, 4, 7];
         const cap = () => 15 + s.size * 10,
           rand = Math.random;
         function populate() {
@@ -967,7 +1000,7 @@
           top = 42;
         const keys = ["size", "speed", "crusher"],
           buttons = [...document.querySelectorAll("#garage button")];
-        const price = (i) => [30, 45, 55][i] * 3 ** s[keys[i]];
+        const price = (i) => [50, 65, 80][i] * (1 + s[keys[i]]) ** 2;
         buttons.forEach(
           (button, i) =>
             (button.onclick = () => {
@@ -1036,6 +1069,14 @@
         $("#drive").onclick = () => mode(true);
         $("#back").onclick = () => mode(false);
         mode(!!game.driving);
+        if (migrating) {
+          const notice = document.createElement("p");
+          notice.textContent =
+            "Economy rebalanced. Your shaft, crew and upgrades are intact. Balances above 1,000 gold have been scaled down once. Your previous save is backed up in this browser.";
+          $("#resume").before(notice);
+          dialog.showModal();
+          dialog.addEventListener("close", () => notice.remove(), { once: true });
+        }
         function steer(p) {
           target = [clamp((p.x - left) / scale, 45, 355), clamp((p.y - top) / scale, 119, 522)];
         }
@@ -1073,8 +1114,7 @@
             Object.assign(s, { x, y, angle });
           }
           if (s.queue.length && (grind -= dt) <= 0) {
-            let v = Math.round(values[s.queue.shift()] * 1.5 ** levels[1]);
-            game.gold += v;
+            const v = credit(values[s.queue.shift()]);
             grind = 0.17 / (1 + s.crusher * 0.55);
             particles.push({ x: 225 + rand() * 44, y: 514, v, life: 0.65 });
             if (!s.queue.length) save();
