@@ -4,7 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#101324" />
-    <title>Grave Shift • Zombie Mine</title>
+    <title>Grave Shift | Zombie Mine &amp; Dozer</title>
+    <meta
+      name="description"
+      content="Merge zombie miners, blast through rock and push gems into crushers across 24 dozer stages. Play Grave Shift in your browser."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='4' y='9' width='32' height='29' rx='9' fill='%2389dc73'/%3E%3Cpath d='M3 14Q3 1 20 1T37 14H40V18H0V14Z' fill='%23ffc442'/%3E%3Ccircle cx='20' cy='9' r='5' fill='white'/%3E%3Cpath d='M10 24h6m8 0h6M15 32h10' stroke='%23162234' stroke-width='5'/%3E%3C/svg%3E"
+    />
     <style>
       * {
         box-sizing: border-box;
@@ -251,9 +259,220 @@
       #garage button {
         font-size: 3cqw;
       }
+
+      body {
+        background: radial-gradient(ellipse at 60% 38%, #232445, #090c19 78%);
+        overflow: hidden;
+      }
+      aside {
+        display: none;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #ffe67c;
+        outline-offset: 3px;
+      }
+      button:disabled {
+        filter: saturate(0.48) brightness(0.91);
+      }
+      button:enabled:hover {
+        filter: brightness(1.1);
+      }
+      dialog {
+        max-height: 94dvh;
+        padding: 20px;
+        background: linear-gradient(155deg, #283653, #161d34);
+        border: 1px solid #546784;
+        box-shadow: 0 18px 80px #040715aa;
+      }
+      dialog::backdrop {
+        backdrop-filter: blur(5px);
+      }
+      #menuHelp {
+        text-align: left;
+      }
+      #menuHelp details {
+        margin: 7px 0;
+        padding: 11px 14px;
+        background: #111a32;
+        border-radius: 11px;
+      }
+      summary {
+        cursor: pointer;
+        font-size: 14px;
+        color: #ffe09a;
+      }
+      #menuHelp p {
+        margin: 8px 0 0;
+      }
+      #menuHelp h1,
+      #menuHelp > p {
+        text-align: center;
+      }
+      #menuHelp > p {
+        margin: 0 0 15px;
+        color: #aebdde;
+      }
+      #menuHelp .green {
+        margin-bottom: 7px;
+      }
+      @media (min-width: 900px) and (min-height: 570px) {
+        body {
+          grid-template-columns: minmax(300px, 360px) auto;
+          justify-content: center;
+          gap: clamp(45px, 8vw, 145px);
+          background:
+            radial-gradient(ellipse at 70% 50%, #31375d, transparent 46%),
+            radial-gradient(ellipse at 22% 40%, #192544, #0a0e1d 72%);
+        }
+        body:before {
+          content: "";
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          background: radial-gradient(#8594bd22 1px, transparent 1.5px) 0 0/24px 24px;
+          mask-image: linear-gradient(#0009, transparent 60%, #000);
+        }
+        aside {
+          display: block;
+          position: relative;
+          width: 100%;
+          padding-left: 20px;
+        }
+        main {
+          width: min(52dvh, 43vw, 535px);
+          border-radius: 24px;
+          box-shadow:
+            0 0 0 1px #7082aa,
+            0 0 0 9px #0b1021,
+            0 32px 95px #040715bf;
+        }
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          margin-bottom: 32px;
+        }
+        .brand svg {
+          width: 32%;
+          filter: drop-shadow(0 7px 0 #080e20);
+        }
+        .brand strong {
+          font: italic 1000 clamp(45px, 5vw, 63px) / 0.86 system-ui;
+          letter-spacing: -0.055em;
+          color: #f0f4ff;
+          text-shadow:
+            0 4px #56658b,
+            0 9px #0a1123;
+        }
+        .brand span {
+          display: block;
+          color: #ffcf50;
+          text-shadow:
+            0 4px #af571a,
+            0 9px #0a1123;
+        }
+        aside h2 {
+          font-size: 13px;
+          letter-spacing: 0.17em;
+          color: #80e8c1;
+          margin: 0 0 12px;
+        }
+        aside p {
+          font-size: clamp(15px, 1.8dvh, 17px);
+          line-height: 1.55;
+          color: #c3cee7;
+          margin: 0 0 16px;
+        }
+        aside strong {
+          font-weight: 800;
+          color: #fff;
+        }
+        aside a {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          text-decoration: none;
+          color: #ffd36a;
+          font-size: 14px;
+          padding: 10px 0;
+        }
+        aside a:hover {
+          text-decoration: underline;
+        }
+        aside .local {
+          border-top: 1px solid #465676;
+          padding-top: 18px;
+          margin-top: 22px;
+          font-size: 13px;
+          color: #a6b6d7;
+        }
+      }
     </style>
   </head>
   <body>
+    <aside aria-label="Game guide">
+      <div class="brand">
+        <svg viewBox="0 0 116 116" aria-hidden="true">
+          <g transform="rotate(-8 58 58)" stroke="#0b1629" stroke-width="5" stroke-linejoin="round">
+            <rect x="14" y="38" width="87" height="70" rx="21" fill="#58ad64" />
+            <path d="M17 58H94V80Q94 100 71 100H36Q17 100 17 81Z" fill="#9be673" stroke="none" />
+            <circle cx="38" cy="70" r="14" fill="#fffce3" />
+            <circle cx="76" cy="66" r="12" fill="#fffce3" />
+            <circle cx="43" cy="70" r="4" fill="#132339" />
+            <circle cx="79" cy="67" r="3" fill="#132339" />
+            <rect x="44" y="86" width="32" height="9" rx="4" fill="#441731" />
+            <path d="M50 85h7v7h-7z" stroke="none" fill="white" />
+            <path d="M13 48Q12 10 53 10H65Q103 10 103 48" fill="#ffbf25" />
+            <path d="M27 35Q30 24 42 22" stroke="#fff09d" stroke-linecap="round" />
+            <rect x="4" y="41" width="108" height="13" rx="6" fill="#ffbd27" />
+            <circle cx="64" cy="30" r="17" fill="#506680" />
+            <circle cx="64" cy="30" r="11" fill="#fff8af" stroke="none" />
+            <path
+              d="M64 21L66 28L73 30L66 32L64 39L62 32L55 30L62 28Z"
+              fill="white"
+              stroke="none"
+            />
+          </g>
+        </svg>
+        <strong>GRAVE<span>SHIFT</span></strong>
+      </div>
+      <section id="mineGuide">
+        <h2>ZOMBIE MINE</h2>
+        <p>
+          <strong>Drag a miner</strong> onto an exposed block. Aim for red TNT barrels to blast a
+          path through the rock.
+        </p>
+        <p>
+          <strong>Merge matching levels</strong> for a stronger miner. Open Crew to sell a zombie or
+          buy a matching partner.
+        </p>
+        <p>
+          <strong>Upgrade Power</strong> every three shafts. Short on gold? Switch to Dozer and feed
+          the crushers.
+        </p>
+      </section>
+      <section id="dozerGuide" hidden>
+        <h2>DOZER &nbsp; / &nbsp; 24 STAGES</h2>
+        <p>
+          <strong>Hold above the blade</strong> to climb. Turn slowly to keep loose minerals in
+          front of you.
+        </p>
+        <p>
+          <strong>Push ore into the purple rollers</strong> to earn gold. Side guards in the Garage
+          help keep stones from spilling.
+        </p>
+        <p>
+          <strong>Approach a striped gate</strong> to unlock the next tier. Your miners keep working
+          while you drive.
+        </p>
+      </section>
+      <p class="local">Progress saves in this browser. Both mines share gold.</p>
+      <a href="https://github.com/tbsolli/zombie" target="_blank" rel="noopener"
+        >View on GitHub <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="2"/></svg></a
+      >
+    </aside>
     <main>
       <canvas
         width="900"
@@ -293,25 +512,38 @@
         ><button id="shop">Garage<small>Build & paint</small>⚙</button>
       </footer>
     </main>
-    <dialog>
+    <dialog id="menuHelp" aria-label="Pause menu">
       <h1>GRAVE SHIFT</h1>
-      <p>Zombie Mine • v2.5</p>
-      <p>
-        Tap a zombie to manage it. Drag it onto a block or tap a target. Merge matching levels for a
-        stronger miner. Hit TNT to blast nearby blocks. Start at the bottom and clear every block to
-        climb.
-      </p>
-      <p>
-        Each three shafts require one more Power level. Upgrade Power to resume mining, or use the
-        Dozer to earn gold. Power also boosts damage and swing speed. Gold Value increases payouts.
-        Spawn Level improves new hires.
-      </p>
-      <p>
-        Choose Dozer and hold above the blade to climb. Push loose minerals into the purple rollers
-        to earn gold. Turn gently to keep the pile together. Each tier has three crushers. Drive up
-        to a striped gate and buy access to the next tier. Both mines share gold.
-      </p>
+      <p>Game paused • v2.5.1</p>
       <button class="green" id="resume">Resume</button>
+      <details>
+        <summary>Zombie Mine</summary>
+        <p>
+          Drag a miner onto an exposed block or tap a target. Clear every block to climb. TNT blasts
+          nearby tiles. Upgrade Power every three shafts.
+        </p>
+      </details>
+      <details>
+        <summary>Crew &amp; upgrades</summary>
+        <p>
+          Merge two zombies of the same level. Tap a miner to sell it or buy a matching partner.
+          Spawn Level improves new hires. Gold Value boosts earnings in both mines.
+        </p>
+      </details>
+      <details>
+        <summary>Dozer &amp; Garage</summary>
+        <p>
+          Hold above the blade to climb. Push ore into purple rollers and approach a striped gate to
+          unlock the next tier. Open Garage to customize your machine.
+        </p>
+      </details>
+      <details>
+        <summary>Saving &amp; updates</summary>
+        <p>
+          Progress saves automatically in this browser on this device. Update Game saves your
+          progress and reloads the latest version.
+        </p>
+      </details>
       <button id="update">↻ Update Game</button>
     </dialog>
 
@@ -1388,6 +1620,8 @@
         }
         function mode(on) {
           game.driving = on;
+          $("#mineGuide").hidden = on;
+          $("#dozerGuide").hidden = !on;
           release(true);
           drag = null;
           $("nav").hidden = $("footer").hidden = on;

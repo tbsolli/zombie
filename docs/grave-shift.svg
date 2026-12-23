@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 218" role="img" aria-label="Grave Shift">
+<defs>
+<linearGradient id="sky"><stop stop-color="#131c37"/><stop offset="1" stop-color="#30204a"/></linearGradient>
+<pattern id="dot" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#c1cbfe" opacity=".17"/></pattern>
+<g id="spark"><path fill="#fff4a4" d="M0 -15 3 -3 13 0 3 3 0 15 -3 3 -13 0 -3 -3Z"/></g>
+</defs>
+<rect width="960" height="218" rx="22" fill="url(#sky)"/>
+<rect width="960" height="218" rx="22" fill="url(#dot)"/>
+<use href="#spark" x="75" y="71"/><use href="#spark" x="890" y="141"/>
+<g transform="translate(113 32) scale(1.32)">
+          <g transform="rotate(-8 58 58)" stroke="#0b1629" stroke-width="5" stroke-linejoin="round">
+            <rect x="14" y="38" width="87" height="70" rx="21" fill="#58ad64" />
+            <path d="M17 58H94V80Q94 100 71 100H36Q17 100 17 81Z" fill="#9be673" stroke="none" />
+            <circle cx="38" cy="70" r="14" fill="#fffce3" />
+            <circle cx="76" cy="66" r="12" fill="#fffce3" />
+            <circle cx="43" cy="70" r="4" fill="#132339" />
+            <circle cx="79" cy="67" r="3" fill="#132339" />
+            <rect x="44" y="86" width="32" height="9" rx="4" fill="#441731" />
+            <path d="M50 85h7v7h-7z" stroke="none" fill="white" />
+            <path d="M13 48Q12 10 53 10H65Q103 10 103 48" fill="#ffbf25" />
+            <path d="M27 35Q30 24 42 22" stroke="#fff09d" stroke-linecap="round" />
+            <rect x="4" y="41" width="108" height="13" rx="6" fill="#ffbd27" />
+            <circle cx="64" cy="30" r="17" fill="#506680" />
+            <circle cx="64" cy="30" r="11" fill="#fff8af" stroke="none" />
+            <path
+              d="M64 21L66 28L73 30L66 32L64 39L62 32L55 30L62 28Z"
+              fill="white"
+              stroke="none"
+            />
+          </g>
+        </g>
+<g font-family="DejaVu Sans, sans-serif" font-size="78" font-style="italic" font-weight="900" letter-spacing="-3">
+<text x="293" y="146" fill="#080d21" textLength="532" lengthAdjust="spacingAndGlyphs">GRAVE SHIFT</text>
+<text x="293" y="139" fill="#526082" textLength="532" lengthAdjust="spacingAndGlyphs">GRAVE <tspan fill="#a75619">SHIFT</tspan></text>
+<text x="293" y="132" fill="#f1f4ff" textLength="532" lengthAdjust="spacingAndGlyphs">GRAVE <tspan fill="#ffd158">SHIFT</tspan></text>
+</g>
+</svg>
