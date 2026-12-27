@@ -16,6 +16,22 @@ Send a zombie crew up a mine shaft, then take the wheel of a bulldozer while the
 | --- | --- | --- |
 | Merge your crew and clear shafts | Push minerals into crushers across 24 stages | Upgrade the blade, traction and guards |
 
+## Heart of the Mine
+
+Tap the folded map in either mode to see your next goal. Clear shaft 500, build the Titan and bring 10 Opal lenses to the map to extract the Heart.
+
+| Shaft | Unlock |
+| --- | --- |
+| 25 | The factory makes a gear per 10 rocks, an alloy per 10 Emerald or higher rocks, and a lens per 10 Opal. Higher ores count toward all eligible recipes. |
+| 50 | Upgrade the Mag Loader to a Drill Tank with 12 gears and 450 parts for 18% more speed. |
+| 100 | Early gems give three crystals. |
+| 150 | TNT and targeted blasts deal 30% more damage. |
+| 200 | Miners gain 25% damage. |
+| 300 | Upgrade the Drill Tank to a Titan Excavator with 24 alloy and 1,800 parts for a wider blade and double crusher speed. |
+| 500 | Clear the Heart shaft and extract the Heart on the map for one Dark Crystal. |
+
+Spend a Dark Crystal on the map for a permanent 15% miner damage bonus. Keep mining or confirm Prestige to start at shaft 1 with a fresh crew, gold balance and mining upgrades. Each new world adds 10% rock health. Lab progress, crystals, factory stock, vehicle builds and quarry progress carry over.
+
 ## How to play
 
 **Zombie Mine** — Tap an exposed block or drag a zombie onto it. Miners keep digging after the block breaks. Hit a TNT barrel to start a chain reaction. Clear the shaft to climb, and upgrade Power every three shafts. If your crew hits a Power lock without enough gold, a recovery shift automatically covers the shortfall.

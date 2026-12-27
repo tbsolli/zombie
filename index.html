@@ -658,6 +658,184 @@
         font-size: 24px;
         letter-spacing: -0.5px;
       }
+      #mapKey {
+        position: absolute;
+        left: 1%;
+        top: 0.4%;
+        width: 11%;
+        height: 6.2%;
+        background: #26383d;
+        padding: 0.7cqw;
+      }
+      #mapKey svg {
+        width: 100%;
+        height: 100%;
+      }
+      #mapKey.ready:after {
+        content: "!";
+        position: absolute;
+        right: -3px;
+        top: 0;
+        background: #ffe475;
+        color: #18232c;
+        border-radius: 50%;
+        width: 4cqw;
+        line-height: 4cqw;
+      }
+      #atlas {
+        padding: 13px;
+        width: min(94vw, 390px);
+        overflow-y: auto;
+        touch-action: pan-y;
+      }
+      #atlas header {
+        position: relative;
+        padding: 0 25px 9px;
+      }
+      #world {
+        font: bold 11px system-ui;
+        letter-spacing: 1px;
+        color: #83e8d4;
+      }
+      #atlas h1 {
+        font-size: 21px;
+      }
+      #leaveMap {
+        position: absolute;
+        right: -5px;
+        top: -7px;
+        width: 40px;
+        height: 42px;
+        font-size: 24px;
+        background: none;
+        border: none;
+        box-shadow: none;
+        margin: 0;
+        padding: 0;
+      }
+      #route {
+        background: linear-gradient(160deg, #54352a, #254051 32%, #402850 63%, #182137);
+        border-radius: 9px;
+        overflow: hidden;
+      }
+      #route button {
+        position: relative;
+        display: flex;
+        align-items: center;
+        text-align: left;
+        padding: 4px 7px;
+        margin: 0;
+        gap: 7px;
+        background: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        font-size: 13px;
+        color: #d3d8e3;
+        min-height: 43px;
+      }
+      #route button:before {
+        margin: 0;
+        width: 27px;
+        height: 27px;
+      }
+      #route button:after {
+        content: "";
+        position: absolute;
+        left: 49px;
+        height: 100%;
+        border-left: 2px dashed #ffffff40;
+      }
+      #route button:last-child:after {
+        height: 50%;
+        top: 0;
+      }
+      #route button:first-child:after {
+        height: 50%;
+        bottom: 0;
+      }
+      #route strong {
+        position: relative;
+        background: #18232e;
+        color: #edcf95;
+        border: 1px solid #97784d;
+        border-radius: 20px;
+        font: 800 12px/29px system-ui;
+        width: 32px;
+        text-align: center;
+        z-index: 1;
+      }
+      #route .done strong {
+        background: #195349;
+        color: #a2ffe4;
+        border-color: #6ed7b3;
+      }
+      #route small {
+        margin-left: auto;
+        color: #d5dbdf;
+        font-size: 10px;
+      }
+      #route button[aria-pressed="true"] {
+        background: #ffda681a;
+        box-shadow: inset 3px 0 #ffe572;
+        color: #ffe572;
+      }
+      #mission {
+        font: 500 13px/1.4 system-ui;
+        color: #dbe8ed;
+        padding: 11px 2px 0;
+      }
+      #mission b {
+        color: #ffdb79;
+      }
+      #mission button,
+      #continueRun {
+        font-size: 14px;
+        padding: 10px;
+        margin-top: 8px;
+      }
+      #mission progress {
+        width: 100%;
+        height: 7px;
+        accent-color: #82edce;
+        display: block;
+        margin: 7px 0;
+      }
+
+      #mission b:before {
+        display: none;
+      }
+      #world {
+        font-size: 10px;
+        letter-spacing: 0;
+      }
+      #atlas header {
+        padding: 0 16px 6px;
+      }
+      @media (max-height: 660px) {
+        #atlas {
+          padding: 8px;
+        }
+        #route button {
+          min-height: 37px;
+          padding: 2px 7px;
+          font-size: 12px;
+        }
+        #mission {
+          font-size: 12px;
+          line-height: 1.28;
+          padding-top: 6px;
+        }
+        #continueRun {
+          display: none;
+        }
+        #atlas header {
+          position: sticky;
+          top: -8px;
+          background: #17272d;
+          z-index: 2;
+        }
+      }
     </style>
   </head>
   <body>
@@ -730,6 +908,25 @@
         height="1600"
         aria-label="Zombie mine. Drag a miner to an exposed block, or tap a block to send a miner."
       ></canvas>
+      <button id="mapKey" aria-label="World map" title="World map">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            fill="#f4d591"
+            stroke="#13171c"
+            stroke-width="2"
+            d="M2 9L14 4 26 9 38 4V31L26 36 14 31 2 36Z"
+          />
+          <path fill="#b98446" d="M14 5L26 10V35L14 30Z" />
+          <path
+            fill="none"
+            stroke="#763237"
+            stroke-width="3"
+            stroke-dasharray="4 2"
+            d="M6 28Q7 12 16 20T30 15"
+          />
+          <path stroke="#bc3021" stroke-width="3" d="M25 10L34 19M34 10L25 19" />
+        </svg>
+      </button>
       <button id="pause" aria-label="Pause and open menu">
         <svg width="16" height="16" viewBox="0 0 16 16" style="vertical-align: middle" fill="white">
           <rect x="2" width="4" height="16" rx="1" />
@@ -762,8 +959,9 @@
     </main>
     <dialog id="menuHelp" aria-label="Pause menu">
       <h1>GRAVE SHIFT</h1>
-      <p>Game paused • v2.8</p>
+      <p>Game paused • v2.9</p>
       <button class="green" id="resume">Resume</button>
+      <button id="openMap">World Map • Heart of the Mine</button>
       <details>
         <summary>Zombie Mine</summary>
         <p>
@@ -797,6 +995,17 @@
         </p>
       </details>
       <button id="update">Update Game</button>
+    </dialog>
+
+    <dialog id="atlas" aria-labelledby="routeTitle">
+      <header>
+        <span id="world"></span>
+        <h1 id="routeTitle">Heart of the Mine</h1>
+        <button id="leaveMap" aria-label="Close map">×</button>
+      </header>
+      <div id="route"></div>
+      <section id="mission" aria-live="polite"></section>
+      <button class="green" id="continueRun">Back to mine</button>
     </dialog>
 
     <dialog id="roster">
@@ -835,8 +1044,8 @@
       <h1>Mine Lab</h1>
       <p id="labStatus"></p>
       <p>
-        Clear a shaft for 1 crystal. Break the purple gem within the first 12 blocks for 2 more.
-        Every fifth shaft has a core worth 4 crystals.
+        Clear a shaft for 1 crystal. Break the purple gem within the first 12 blocks for 2 more (3
+        from shaft 100). Every fifth shaft has a core worth 4 crystals.
       </p>
       <p>Blast any 3×3 area once per shaft. Break the two red seals to weaken the core.</p>
       <div id="projects"></div>
@@ -1087,6 +1296,19 @@
         migrating = !current && !!localStorage.getItem(legacyKey);
         game = JSON.parse(current || localStorage.getItem(legacyKey)) || game;
       } catch {}
+      const quest = (game.quest ??= {
+        rig: 0,
+        gears: 0,
+        alloy: 0,
+        lenses: 0,
+        ore: 0,
+        rich: 0,
+        opal: 0,
+        won: false,
+        dark: 0,
+        runs: 0,
+        bonus: 0,
+      });
       const { crew, levels } = game;
       let effects = [],
         drag = null,
@@ -1179,7 +1401,7 @@
         effects.push({ ring: true, x: X(i), y: Y(i), life: 0.35 });
         for (let j = 0; j < N; j++) {
           if (Math.abs(X(i) - X(j)) <= step && Math.abs(Y(i) - Y(j)) <= rowStep)
-            hit(j, Math.ceil(scale * (1 + 0.12 * research[1])));
+            hit(j, Math.ceil(scale * (game.depth >= 150 ? 1.3 : 1) * (1 + 0.12 * research[1])));
         }
       }
       // Grid generation and exposed edges. A mined neighbor opens a face.
@@ -1203,7 +1425,7 @@
       const hardness = (depth) =>
         1 + 0.16 * (depth - 1) + (0.92 * Math.max(0, depth - 10) ** 2) / (depth + 15);
       const blockHP = (type, depth) =>
-        type === "tnt" ? 1 : Math.ceil(health[type] * hardness(depth));
+        type === "tnt" ? 1 : Math.ceil(health[type] * hardness(depth) * (1 + quest.runs * 0.1));
       function credit(base) {
         const amount = base * goldBonus() + (game.fraction || 0);
         const whole = Math.floor(amount + 1e-9);
@@ -1498,11 +1720,17 @@
           burst(x, y, "#ffdd50", 24);
           detonate(i);
         } else if (type === "gem" || type === "core") {
-          const prize = type === "core" ? 4 : cleared() <= 12 ? 2 : 0;
+          const prize = type === "core" ? 4 : cleared() <= 12 ? (game.depth >= 100 ? 3 : 2) : 0;
           game.crystals += prize;
           label(x, y, prize ? "+" + prize + " crystals" : "Too late", "#e8c3ff");
           burst(x, y, "#d57aff", 26);
-          if (type === "core") reward(i, 35);
+          if (type === "core") {
+            reward(i, 35);
+            if (game.depth === 500) {
+              burst(x, y, "#ff629d", 45);
+              hint("Heart found • Clear shaft 500");
+            }
+          }
         } else if (type === "seal") {
           hint(seals() ? "One seal left" : "Core exposed!");
           reward(i, 6);
@@ -1631,6 +1859,8 @@
             i,
             Math.round(
               (4 + 3 * (w.level - 1)) *
+                (1 + quest.bonus * 0.15) *
+                (game.depth >= 200 ? 1.25 : 1) *
                 (1 + 0.12 * levels[0]) *
                 (drilling ? 1 + 0.1 * research[0] : 1),
             ),
@@ -1818,11 +2048,18 @@
           poly(lit ? "#5621af" : "#484056", 0, -26, 20, -7, 13, 9, 0, 18, -13, 9, -20, -7);
           poly(lit ? "#edb8ff" : "#b4aaba", 0, -26, 7, -6, 0, 16, -12, -6);
           poly(lit ? "#a671fc" : "#81758d", 0, -26, 20, -7, 7, -6);
-          text(lit ? "+2" : "–", 0, 4, 15, "white", true);
+          text(lit ? (game.depth >= 100 ? "+3" : "+2") : "–", 0, 4, 15, "white", true);
         } else if (t.type === "seal") {
           box(-21, -22, 42, 40, "#481629", 9);
           for (const k of [-1, 1]) line("#ff6659", 7, -12, 12 * k, 12, -12 * k);
           dot(0, 0, 6, "#ffdc96");
+        } else if (t.type === "core" && game.depth === 500) {
+          c.scale(1 + 0.05 * Math.sin(time * 5), 1 + 0.05 * Math.sin(time * 5));
+          poly("#471942", 0, 24, -25, -4, -23, -19, -10, -26, 0, -16, 10, -26, 23, -19, 25, -4);
+          poly("#fc4871", 0, 20, -22, -5, -20, -17, -10, -22, 0, -12, 10, -22, 20, -17, 22, -5);
+          poly("#ffb8cd", -20, -17, -10, -22, 0, -12, -12, -4);
+          poly("#a41f58", 0, 20, 0, -12, 22, -5);
+          if (seals()) text("×" + (1 + 2 * seals()), 0, -3, 16, "white", true);
         } else if (t.type === "core") {
           dot(0, -3, 24, "#1b1429");
           dot(0, -3, 20, seals() ? "#ed5049" : "#4de7df");
@@ -1917,14 +2154,19 @@
             );
       }
       function hud(driving = false) {
+        const nextGoal = nextStop();
+        $("#mapKey").classList.toggle(
+          "ready",
+          !quest.won && reached(nextGoal) && !needs(nextGoal).length,
+        );
         const done = cleared(),
           pct = driving ? yard.progress() : done / N;
         box(0, 0, 450, driving ? 127 : 160, "#101b21", 0);
-        text(driving ? yard.name().toUpperCase() : "SHAFT " + game.depth, 77, 21, 17, "#ffefc8");
+        text(driving ? yard.name().toUpperCase() : "SHAFT " + game.depth, 107, 21, 15, "#ffefc8");
         text(driving ? yard.stage() + " / 24" : done + " / " + N, 194, 21, 15, "#b6cdd2");
-        box(16, 37, 208, 8, "#30424a", 2);
-        box(16, 37, 208 * pct, 8, driving ? "#63dae4" : "#96db78", 2);
-        for (let i = 1; i < 10; i++) box(16 + i * 20.8, 37, 2, 8, "#101b21", 0);
+        box(59, 37, 165, 8, "#30424a", 2);
+        box(59, 37, 165 * pct, 8, driving ? "#63dae4" : "#96db78", 2);
+        for (let i = 1; i < 10; i++) box(59 + i * 16.5, 37, 2, 8, "#101b21", 0);
         box(246, 8, 138, 39, "#080f13", 7);
         if (driving) {
           text("PARTS", 280, 28, 14, "#73e6d8");
@@ -1960,7 +2202,9 @@
               : boss
                 ? seals()
                   ? "Break red seals • " + seals() + " left"
-                  : "Core exposed • +4 crystals"
+                  : game.depth === 500
+                    ? "Heart exposed • Clear this shaft"
+                    : "Core exposed • +4 crystals"
                 : strata[zone(game.depth)][0] +
                   " • " +
                   (gem && cleared() < 12
@@ -1983,7 +2227,9 @@
               ? "Drop on a lit block or matching zombie"
               : crew.some((w) => !w.active)
                 ? "Drag a zombie onto a block"
-                : "Mining automatically • Drag to redirect";
+                : quest.won
+                  ? "Heart recovered • Open map"
+                  : "Map • " + route[nextGoal][1] + " • " + route[nextGoal][0];
         text(
           aiming
             ? "Aim at TNT to start a chain reaction"
@@ -2132,7 +2378,8 @@
         const ready = () => !s.hasLoader && s.parts >= buildPrice && s.crushed >= buildGoal;
         const quota = () => [15, 25, 40, 60, 80][Math.min(4, s.orders)];
         const bonus = () => quota() + 5;
-        const model = () => (s.loader ? "Mag Loader" : "Dozer");
+        const model = () =>
+          s.loader ? ["Mag Loader", "Drill Tank", "Titan Excavator"][quest.rig] : "Dozer";
         // Orders grant ranks 1–5. Higher ranks require ore from successive tiers.
         s.mastery ??= 0;
         s.refined ??= 0;
@@ -2149,6 +2396,21 @@
         let notification = "",
           until = 0;
         function processOre(kind) {
+          // Refining credits higher ores toward every applicable recipe.
+          if (game.depth >= 25) {
+            if (++quest.ore >= 10) {
+              quest.gears++;
+              quest.ore = 0;
+            }
+            if (kind >= 2 && ++quest.rich >= 10) {
+              quest.alloy++;
+              quest.rich = 0;
+            }
+            if (kind === 7 && ++quest.opal >= 10) {
+              quest.lenses++;
+              quest.opal = 0;
+            }
+          }
           const payout = values[kind];
           if (
             s.loader &&
@@ -2185,7 +2447,7 @@
         s.grip ??= 0;
         s.wings ??= 0;
         s.intake ??= 0;
-        const blade = (mag = s.loader) => 36 + 4 * s.size + (mag ? 15 : 0),
+        const blade = (mag = s.loader) => 36 + 4 * s.size + (mag ? (quest.rig === 2 ? 30 : 15) : 0),
           lip = (mag = s.loader) => 5 + 3 * s.wings + (mag ? 9 : 0);
         const roller = () => 63 + 6 * s.intake;
         // A single vertical road with three stations per mineral tier.
@@ -2294,7 +2556,8 @@
               ? "Original crawler with shared equipment."
               : "Magnetic pull, wider blade and double traction under load.";
           $("#vehicle").textContent = s.hasLoader
-            ? "Switch to " + (s.loader ? "Dozer" : "Mag Loader")
+            ? "Switch to " +
+              (s.loader ? "Dozer" : ["Mag Loader", "Drill Tank", "Titan Excavator"][quest.rig])
             : "Build Mag Loader • 120 parts";
           $("#vehicle").disabled = !s.hasLoader && !ready();
           $("#requirement").textContent = s.hasLoader
@@ -2505,7 +2768,8 @@
               const delta = Math.atan2(Math.sin(turn), Math.cos(turn));
               angle += clamp(delta, -5 * dt, 5 * dt);
               const speed =
-                (158 + 17 * s.speed) / (1 + pressure / ((5 + 3 * s.grip) * (s.loader ? 2 : 1)));
+                ((158 + 17 * s.speed) * (s.loader && quest.rig ? 1.18 : 1)) /
+                (1 + pressure / ((5 + 3 * s.grip) * (s.loader ? 2 : 1)));
               const move = Math.min(d, dt * speed * Math.max(0, Math.cos(delta)));
               x += (dx / d) * move;
               y += (dy / d) * move;
@@ -2648,7 +2912,7 @@
           }
           if (s.queue.length && (grind -= dt) <= 0) {
             const v = processOre(s.queue.shift());
-            grind = 0.17 / (1 + s.crusher * 0.55);
+            grind = (s.loader && quest.rig === 2 ? 0.085 : 0.17) / (1 + s.crusher * 0.55);
             particles.push({ x: 225 + rand() * 44, y: mill(s.lastDock || 0) - 15, v, life: 0.65 });
             if (!s.queue.length) save();
           }
@@ -2793,6 +3057,16 @@
             for (const edge of [-7, 7]) box(edge - 2, 10, 5, 9, "#63fffc");
             box(-9, 17, 19, 4, "#63fffc");
           }
+          if (mag && quest.rig) {
+            for (const side of [-1, 1]) {
+              const dx = side * (w - 17);
+              poly("#162033", dx - 12, -40, dx, -67, dx + 12, -40);
+              poly(quest.rig === 2 ? "#fbb452" : "#98e0ed", dx - 9, -41, dx, -62, dx + 9, -41);
+              for (let j = 0; j < 3; j++)
+                box(dx - 7 + j * 2, -45 - j * 5, 14 - j * 4, 2, "#33495e");
+              if (quest.rig === 2) box(side * 34 - 6, -18, 12, 47, "#ffb645", 4);
+            }
+          }
           for (const edge of [-w, w]) {
             box(edge - 3, -38 - lip(mag), 6, 14 + lip(mag), shadow, 2);
             box(edge - 2, -38 - lip(mag), 4, 9 + lip(mag), accent, 2);
@@ -2905,9 +3179,252 @@
         };
       })();
 
+      // The map reads completed shafts and permanent vehicle builds directly from the save.
+      const atlas = $("#atlas"),
+        rig = game.dozer;
+      const route = [
+        [
+          25,
+          "Underground Factory",
+          "garage",
+          "Rollers forge 1 gear per 10 rocks, 1 alloy per 10 Emerald or better and 1 lens per 10 Opal.",
+        ],
+        [
+          50,
+          "Drill Tank",
+          "dozer",
+          "Convert your Mag Loader. Twin drills boost drive speed by 18%.",
+        ],
+        [100, "Crystal Caverns", "lab", "Early gems yield 3 crystals instead of 2."],
+        [150, "Explosive Mining", "blast", "Blasts and TNT deal 30% more damage."],
+        [200, "Ancient Ruins", "power", "The ancient pick adds 25% miner damage."],
+        [
+          300,
+          "Titan Excavator",
+          "blade",
+          "Upgrade your Drill Tank. Gain a wider blade and double roller speed.",
+        ],
+        [
+          500,
+          "Heart of the Mine",
+          "lab",
+          "Clear shaft 500 and use the Titan to extract the Heart. Earn one Dark Crystal.",
+        ],
+      ];
+      function reached(i) {
+        return game.depth >= route[i][0];
+      }
+      function complete(i) {
+        if (i === 6) return quest.won;
+        if (i === 1 || i === 5) return quest.rig >= (i === 1 ? 1 : 2);
+        return reached(i);
+      }
+      function nextStop() {
+        const i = route.findIndex((_, n) => !complete(n));
+        return i < 0 ? 6 : i;
+      }
+      function needs(i) {
+        const list = [];
+        if (i !== 6 && !reached(i)) list.push("Reach shaft " + route[i][0]);
+        const need = (n, k, name) => {
+          if (n < k) list.push(n + "/" + k + " " + name);
+        };
+        if (i === 1) {
+          if (!rig.hasLoader) list.push("Build Mag Loader in Garage");
+          need(quest.gears, 12, "gears");
+          need(rig.parts, 450, "parts");
+        }
+        if (i === 5) {
+          if (!quest.rig) list.push("Build Drill Tank");
+          need(quest.alloy, 24, "alloy");
+          need(rig.parts, 1800, "parts");
+        }
+        if (i === 6) {
+          if (game.depth <= 500) list.push("Clear shaft 500");
+          if (quest.rig !== 2) list.push("Build Titan");
+          need(quest.lenses, 10, "Opal lenses");
+        }
+        return list;
+      }
+      function showRoute(i = nextStop()) {
+        $("#world").textContent =
+          "WORLD " +
+          (quest.runs + 1) +
+          "  •  SHAFT " +
+          game.depth +
+          "  •  " +
+          quest.dark +
+          " DARK CRYSTALS";
+        const path = $("#route"),
+          info = $("#mission");
+        path.replaceChildren();
+        route.forEach(([depth, title, icon], n) => {
+          const b = document.createElement("button");
+          decorate(b, icon);
+          b.classList.toggle("done", complete(n));
+          b.setAttribute("aria-pressed", n === i);
+          b.innerHTML =
+            "<strong>" +
+            depth +
+            "</strong>" +
+            title +
+            "<small>" +
+            (complete(n) ? "✓" : !needs(n).length ? "READY" : n === nextStop() ? "NEXT" : "") +
+            "</small>";
+          b.onclick = () => showRoute(n);
+          path.append(b);
+        });
+        const [depth, title, , desc] = route[i],
+          missing = needs(i);
+        info.innerHTML =
+          "<b>" +
+          title +
+          "</b> • " +
+          desc +
+          '<progress value="' +
+          Math.min(depth, game.depth) +
+          '" max="' +
+          depth +
+          '"></progress>';
+        function action(label, fn, icon) {
+          const b = document.createElement("button");
+          decorate(b, icon);
+          b.textContent = label;
+          b.onclick = fn;
+          info.append(b);
+        }
+        if (complete(i))
+          info.append(i === 6 ? "Heart recovered! Your mine stays open." : "Unlocked");
+        else if (missing.length) info.append(missing.join(" • "));
+        else
+          action(
+            [
+              "",
+              "Build • 12 gears + 450 parts",
+              "",
+              "",
+              "",
+              "Build • 24 alloy + 1,800 parts",
+              "Extract • 10 Opal lenses",
+            ][i],
+            () => {
+              if (complete(i) || needs(i).length) return;
+              if (i === 1) {
+                quest.gears -= 12;
+                rig.parts -= 450;
+                quest.rig = 1;
+                rig.loader = true;
+              }
+              if (i === 5) {
+                quest.alloy -= 24;
+                rig.parts -= 1800;
+                quest.rig = 2;
+                rig.loader = true;
+              }
+              if (i === 6) {
+                quest.lenses -= 10;
+                quest.won = true;
+                quest.dark++;
+              }
+              save();
+              showRoute();
+            },
+            route[i][2],
+          );
+        if (reached(0) && [0, 1, 5, 6].includes(i)) {
+          const stock = document.createElement("div");
+          stock.style.color = "#83e8d4";
+          stock.textContent =
+            quest.gears + " gears • " + quest.alloy + " alloy • " + quest.lenses + " lenses";
+          info.append(stock);
+        }
+        if (quest.dark)
+          action(
+            "Spend 1 Dark Crystal • +15% miner damage",
+            () => {
+              if (quest.dark) {
+                info.textContent = "Spend one Dark Crystal for a permanent 15% damage bonus?";
+                action(
+                  "Confirm upgrade",
+                  () => {
+                    if (quest.dark) {
+                      quest.dark--;
+                      quest.bonus++;
+                      save();
+                      showRoute(i);
+                    }
+                  },
+                  "power",
+                );
+                action("Cancel", () => showRoute(i), "back");
+              }
+            },
+            "power",
+          );
+        if (quest.bonus) info.append(" Permanent damage +" + quest.bonus * 15 + "%.");
+        if (quest.won)
+          action(
+            "Prestige • World " + (quest.runs + 2),
+            () => {
+              info.textContent =
+                "Restart at shaft 1? Gold, crew, Power, Gold Value and Spawn reset. Keep your Lab, crystals, vehicles, factory stock and quarry. Rocks gain 10% HP per world.";
+              action(
+                "Confirm restart",
+                () => {
+                  if (!quest.won) return;
+                  quest.won = false;
+                  quest.runs++;
+                  Object.assign(game, {
+                    depth: 1,
+                    gold: 80,
+                    hired: 0,
+                    fraction: 0,
+                    recovery: 0,
+                    blastUsed: false,
+                    driving: false,
+                  });
+                  levels.fill(0);
+                  crew.splice(0, crew.length, worker(), worker());
+                  crew.forEach((w) => (w.x = home(w)));
+                  game.tiles = generate();
+                  preview = generate(2);
+                  scroll = shake = expiry = 0;
+                  effects = [];
+                  aiming = false;
+                  drag = null;
+                  $("#back").click();
+                  save();
+                  atlas.close();
+                },
+                "update",
+              );
+              action("Cancel", () => showRoute(6), "back");
+            },
+            "update",
+          );
+      }
+      function openMap() {
+        drag = null;
+        yard.release(true);
+        dialog.close();
+        showRoute();
+        atlas.showModal();
+        atlas.scrollTop = 0;
+      }
+      $("#mapKey").onclick = $("#openMap").onclick = openMap;
+      $("#leaveMap").onclick = $("#continueRun").onclick = () => atlas.close();
+      decorate($("#continueRun"), "play");
+      decorate($("#openMap"), "lab");
+
       let last = performance.now();
       function frame(now) {
-        if (!dialog.open && !roster.open && !$("#workshop").open && !$("#research").open) {
+        if (
+          !atlas.open &&
+          !dialog.open &&
+          !roster.open &&
+          !$("#workshop").open &&
+          !$("#research").open
+        ) {
           const dt = Math.min(0.06, (now - last) / 1000);
           tick(dt);
           yard.step(dt);
