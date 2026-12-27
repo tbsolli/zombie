@@ -32,6 +32,21 @@ Tap the folded map in either mode to see your next goal. Clear shaft 500, build 
 
 Spend a Dark Crystal on the map for a permanent 15% miner damage bonus. Keep mining or confirm Prestige to start at shaft 1 with a fresh crew, gold balance and mining upgrades. Each new world adds 10% rock health. Lab progress, crystals, factory stock, vehicle builds and quarry progress carry over.
 
+## Specialist crew and guardians
+
+Select a zombie in **Crew** to switch roles for free. Merging keeps the receiving worker’s role.
+
+| Role | Shaft | Ability |
+| --- | --- | --- |
+| Miner | 1 | Standard pick |
+| Bomber | 1 | Blasts a 3×3 area every fifth swing |
+| Driller | 3 | Pierces two more tiles uphill |
+| Golden | 6 | Earns 50% extra gold on direct finishing blows |
+| Necromancer | 12 | Summons a ghost miner every eighth swing |
+| Titan | 25 | Slower, heavier blows also hit four neighbors |
+
+Every third shaft without a core spans two rooms. Follow the gold vein to a chest in the second room. Both rooms share one Blast charge. Every 25th shaft has a guardian worth 10 crystals. Break both seals, then tap the flashing guardian to interrupt its stun and deal counter damage. Your crew keeps fighting while you drive.
+
 ## How to play
 
 **Zombie Mine** — Tap an exposed block or drag a zombie onto it. Miners keep digging after the block breaks. Hit a TNT barrel to start a chain reaction. Clear the shaft to climb, and upgrade Power every three shafts. If your crew hits a Power lock without enough gold, a recovery shift automatically covers the shortfall.

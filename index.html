@@ -836,6 +836,78 @@
           z-index: 2;
         }
       }
+      #roster {
+        overflow: auto;
+        padding: 15px;
+      }
+      #specialties {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+        margin-top: 10px;
+      }
+      #specialties button {
+        font-size: clamp(10px, 3vw, 12px);
+        padding: 4px 0;
+        min-height: 40px;
+        margin: 0;
+      }
+      #specialties [aria-pressed="true"] {
+        outline: 2px solid #fcd579;
+        background: #195649;
+      }
+      #specialties small {
+        display: block;
+        color: white;
+        font-size: 10px;
+      }
+      #roster #skill {
+        font-size: 13px;
+        color: #b7ecde;
+      }
+      #slots small {
+        font-size: 10px;
+      }
+      #roster {
+        padding: 12px;
+        width: min(94vw, 370px);
+      }
+      #roster p {
+        font-size: 13px;
+        margin: 7px 0;
+        line-height: 1.3;
+      }
+      #roster #slots button {
+        padding: 5px 0;
+        min-height: 42px;
+      }
+      #roster > button {
+        padding: 8px;
+        margin-top: 7px;
+        min-height: 42px;
+      }
+      #roster h1 {
+        font-size: 20px;
+      }
+      #roster #done {
+        position: sticky;
+        bottom: 0;
+      }
+      #roster #sell,
+      #roster #done {
+        width: 49%;
+        font-size: 12px;
+        padding: 7px 0;
+      }
+      #roster #sell:before,
+      #roster #done:before {
+        width: 16px;
+        height: 16px;
+        margin-right: 3px;
+      }
+      #roster #slots small {
+        font-size: clamp(9px, 2.7vw, 11px);
+      }
     </style>
   </head>
   <body>
@@ -959,9 +1031,18 @@
     </main>
     <dialog id="menuHelp" aria-label="Pause menu">
       <h1>GRAVE SHIFT</h1>
-      <p>Game paused • v2.9</p>
+      <p>Game paused • v3.0</p>
       <button class="green" id="resume">Resume</button>
       <button id="openMap">World Map • Heart of the Mine</button>
+      <details>
+        <summary>Specialists &amp; guardians</summary>
+        <p>
+          Pick a zombie in Crew to change its role for free. Merges keep the receiving zombie’s
+          role. Every third non-core shaft has two rooms with one shared Blast. Every 25th shaft,
+          break both seals and tap the flashing guardian to counter its stun. Defeat it for 10
+          crystals.
+        </p>
+      </details>
       <details>
         <summary>Zombie Mine</summary>
         <p>
@@ -1012,6 +1093,8 @@
       <h1>Crew</h1>
       <p id="summary"></p>
       <div id="slots"></div>
+      <div id="specialties" aria-label="Choose role"></div>
+      <p id="skill"></p>
       <p id="info"></p>
       <button id="match" class="green"></button>
       <button id="recruit"></button>
@@ -1045,7 +1128,7 @@
       <p id="labStatus"></p>
       <p>
         Clear a shaft for 1 crystal. Break the purple gem within the first 12 blocks for 2 more (3
-        from shaft 100). Every fifth shaft has a core worth 4 crystals.
+        from shaft 100). Cores pay 4 crystals every fifth shaft. Guardians pay 10 every 25th.
       </p>
       <p>Blast any 3×3 area once per shaft. Break the two red seals to weaken the core.</p>
       <div id="projects"></div>
@@ -1288,7 +1371,7 @@
         gold: 80,
         hired: 0,
         levels: [0, 0, 0],
-        crew: [worker(), worker()],
+        crew: [worker(), { ...worker(), role: 1 }],
         tiles: [],
       };
       try {
@@ -1499,7 +1582,7 @@
           plan[26] = "core";
         }
         return plan.map((type) => {
-          const max = blockHP(type, depth);
+          const max = blockHP(type, depth) * (type === "core" && depth % 25 === 0 ? 3 : 1);
           return { type, max, hp: max, zone: zone(depth) };
         });
       }
@@ -1513,7 +1596,27 @@
           first.hp = first.max = blockHP("gem", game.depth);
         }
       }
-      let preview = generate(game.depth + 1);
+      // Multi-room shafts keep a single blast, depth and Power requirement.
+      const extended = (depth = game.depth) => depth % 3 === 0 && depth % 5 !== 0;
+      const moreRooms = () => extended() && !game.room;
+      function nextGrid() {
+        if (!moreRooms()) return generate(game.depth + 1);
+        const tiles = generate(game.depth);
+        const layouts = [
+          [2, 8, 14, 20, 26],
+          [0, 7, 14, 21, 28],
+          [5, 10, 15, 20, 25],
+        ];
+        const vein = layouts[(game.depth / 3) % 3];
+        for (const i of vein) {
+          const t = tiles[i];
+          if (t.type === "gem") continue;
+          t.type = i >= 24 ? "chest" : "gold";
+          t.hp = t.max = blockHP(t.type, game.depth);
+        }
+        return tiles;
+      }
+      let preview = nextGrid();
       const seals = () => game.tiles.filter((t) => t.hp && t.type === "seal").length;
       const cleared = () => game.tiles.filter((t) => !t.hp).length;
       const alive = (i) => game.tiles[i]?.hp > 0;
@@ -1609,7 +1712,157 @@
       }
       $("#team").onclick = () => openCrew();
       $("#done").onclick = () => roster.close();
+      // Roles are free to swap. Charges belong to the worker, not the slot.
+      const roles = [
+        ["Miner", 1, "#ffc63e", "Steady pick damage. No special attack."],
+        ["Bomber", 1, "#ff7958", "Every fifth swing blasts a 3×3 area."],
+        ["Driller", 3, "#57defe", "Hits the next two blocks uphill for 45% damage."],
+        ["Golden", 6, "#ffda54", "Earn 50% more gold on direct finishing blows."],
+        ["Necromancer", 12, "#c798ff", "Every eighth swing summons a ghost for 4 seconds."],
+        ["Titan", 25, "#87efd1", "Slower swings crush adjacent blocks for 65% damage."],
+      ];
+      function roleMenu(w) {
+        const index = w.role || 0;
+        $("#specialties").replaceChildren(
+          ...roles.map(([name, depth, color], i) => {
+            const b = document.createElement("button");
+            b.disabled = game.depth < depth;
+            b.style.color = color;
+            b.textContent = name;
+            if (b.disabled) b.innerHTML += "<small>Shaft " + depth + "</small>";
+            b.setAttribute("aria-pressed", i === index);
+            b.onclick = () => {
+              if (w.role !== i) {
+                w.role = i;
+                w.strikes = 0;
+                delete w.ghost;
+                save();
+              }
+              inspectCrew(w);
+            };
+            return b;
+          }),
+        );
+        $("#skill").textContent = roles[index][3];
+      }
+      function strike(w, i, power) {
+        const role = w.role || 0;
+        w.strikes = (w.strikes || 0) + 1;
+        hit(i, power, role === 3);
+        if (role === 1 && w.strikes % 5 === 0) {
+          detonate(i);
+          label(X(i), Y(i) - 18, "Boom!", "#ffab66");
+        }
+        if (role === 2) for (const j of [i + C, i + C * 2]) hit(j, Math.ceil(power * 0.45));
+        if (role === 5)
+          for (const j of [i - 1, i + 1, i - C, i + C])
+            if (near(i, j) === 1) hit(j, Math.ceil(power * 0.65));
+        if (role === 4 && w.strikes % 8 === 0) {
+          w.ghost = { x: w.x, y: w.y, life: 4, cool: 0, power: Math.ceil(power * 0.65) };
+          burst(w.x, w.y, "#b398fc", 10);
+        }
+      }
+      function haunt(w, dt) {
+        const g = w.ghost;
+        if (!g) return;
+        if ((g.life -= dt) <= 0) {
+          delete w.ghost;
+          return;
+        }
+        let target = -1,
+          best = Infinity;
+        for (let i = 0; i < N; i++)
+          if (exposed(i)) {
+            const d = Math.hypot(X(i) - g.x, Y(i) - g.y) + (i === w.target ? 80 : 0);
+            if (d < best) {
+              target = i;
+              best = d;
+            }
+          }
+        if (target < 0) return;
+        const dx = X(target) - g.x,
+          dy = Y(target) - g.y,
+          dist = Math.hypot(dx, dy);
+        const f = Math.min(1, (dt * 540) / (dist || 1));
+        g.x += dx * f;
+        g.y += dy * f;
+        if ((g.cool -= dt) <= 0 && dist < 8) {
+          hit(target, g.power);
+          g.cool = 0.55;
+        }
+      }
+      function drawGhost(g) {
+        c.save();
+        c.translate(g.x, g.y + Math.sin(time * 8) * 3);
+        c.globalAlpha = 0.8;
+        box(-14, -17, 28, 30, "#b888ff", 12);
+        poly("#b888ff", -14, 0, 14, 0, 14, 16, 6, 11, 0, 17, -6, 11, -14, 16);
+        for (const x of [-6, 6]) dot(x, -5, 4, "#1a133a");
+        c.restore();
+      }
+      // A guardian's telegraph and health survive reloads and trips to the quarry.
+      function guardian() {
+        const t = game.tiles[26];
+        return game.depth % 25 === 0 && t?.type === "core" && t.hp > 0 ? t : null;
+      }
+      function bossName() {
+        return game.depth === 500
+          ? "Heart"
+          : ["Golem", "Frost Maw", "Cinder", "Wraith"][(game.depth / 25 - 1) % 4];
+      }
+      function pulse(dt) {
+        const t = guardian();
+        if (!t || powerLocked() || !crew.some((w) => w.active)) return;
+        t.timer = (t.timer ?? 6) - dt;
+        if (t.timer <= 0) {
+          t.timer = t.hp < t.max / 2 ? 4 : 6;
+          shake = 0.34;
+          effects.push({ ring: true, x: X(26), y: Y(26), life: 0.35 });
+          crew.forEach((w) => {
+            if (w.active) {
+              w.cool += 1.1;
+              label(w.x, w.y - 15, "Stun", "#ff986b");
+            }
+          });
+          hint(bossName() + " stunned your crew!");
+        }
+      }
+      function interrupt() {
+        const t = guardian();
+        if (!t || !(t.timer <= 1.8) || powerLocked()) return false;
+        t.timer = 6;
+        shake = 0.2;
+        hit(26, Math.ceil(t.max * 0.12));
+        hint(guardian() ? "Counter! Attack interrupted" : "Guardian defeated! +10 crystals");
+        save();
+        return true;
+      }
+      function face(t) {
+        const glow =
+          t.timer <= 1.8
+            ? "#fff273"
+            : ["#ff7049", "#67edff", "#ffad40", "#d394ff"][(game.depth / 25 - 1) % 4];
+        c.translate(0, Math.sin(time * 4) * 2);
+        for (const sign of [-1, 1]) {
+          c.save();
+          c.scale(sign, 1);
+          poly("#321f33", 10, -11, 28, -33, 26, -5, 11, 8);
+          poly(glow, 14, -10, 26, -28, 23, -7);
+          c.restore();
+        }
+        box(-22, -23, 44, 44, "#1c1428", 12);
+        box(-19, -21, 38, 36, "#584056", 10);
+        poly("#95738a", -18, -13, 0, -24, 18, -13, 0, -4);
+        box(-16, -9, 32, 14, "#1a1826", 6);
+        for (const s of [-1, 1]) {
+          poly(glow, 3 * s, -2, 14 * s, -7, 12 * s, 1, 6 * s, 2);
+          poly("#fff0bf", 7 * s, 9, 14 * s, 8, 10 * s, 19);
+        }
+        dot(0, -15, 5, glow);
+      }
+
       function inspectCrew(selected) {
+        roleMenu(selected);
         const partner = crew.find((v) => v !== selected && v.level === selected.level);
         const level = selected.level;
         const price = partner ? 0 : hirePrice() + 35 * Math.max(0, level - 1 - levels[2]) ** 2;
@@ -1618,7 +1871,8 @@
         $("#slots").replaceChildren(
           ...crew.map((w, i) => {
             const button = document.createElement("button");
-            button.innerHTML = "<small>#" + (i + 1) + "</small>Lv. " + w.level;
+            button.innerHTML = "<small>" + roles[w.role || 0][0] + "</small>Lv. " + w.level;
+            button.querySelector("small").style.color = roles[w.role || 0][2];
             button.setAttribute("aria-pressed", w === selected);
             button.onclick = () => inspectCrew(w);
             return button;
@@ -1700,7 +1954,7 @@
           });
         label(X(i), Y(i), "+" + value, "#ffe564");
       }
-      function hit(i, power) {
+      function hit(i, power, golden = false) {
         if (powerLocked()) return;
         if (!alive(i)) return;
         const tile = game.tiles[i],
@@ -1720,12 +1974,22 @@
           burst(x, y, "#ffdd50", 24);
           detonate(i);
         } else if (type === "gem" || type === "core") {
-          const prize = type === "core" ? 4 : cleared() <= 12 ? (game.depth >= 100 ? 3 : 2) : 0;
+          const prize =
+            type === "core"
+              ? game.depth % 25 === 0
+                ? 10
+                : 4
+              : cleared() <= 12
+                ? game.depth >= 100
+                  ? 3
+                  : 2
+                : 0;
           game.crystals += prize;
           label(x, y, prize ? "+" + prize + " crystals" : "Too late", "#e8c3ff");
           burst(x, y, "#d57aff", 26);
           if (type === "core") {
-            reward(i, 35);
+            reward(i, golden ? 52.5 : 35);
+            if (game.depth % 25 === 0) hint("Guardian defeated! +10 crystals");
             if (game.depth === 500) {
               burst(x, y, "#ff629d", 45);
               hint("Heart found • Clear shaft 500");
@@ -1733,14 +1997,15 @@
           }
         } else if (type === "seal") {
           hint(seals() ? "One seal left" : "Core exposed!");
-          reward(i, 6);
+          reward(i, golden ? 9 : 6);
         } else if (type === "chest" && crew.length < 8 && random() < 0.45) {
           spawn();
           hint("Treasure! Free zombie");
         } else
           reward(
             i,
-            { gold: 10, chest: 24, earth: 2, rock: 3 }[type] *
+            (golden ? 1.5 : 1) *
+              { gold: 10, chest: 24, earth: 2, rock: 3 }[type] *
               (type === "chest" || type === "gold" ? 1 + 0.08 * research[2] : 1),
           );
       }
@@ -1810,6 +2075,7 @@
           }
           return;
         }
+        if (tap && i === 26 && interrupt()) return;
         if (w && tap) return openCrew(w);
         if (w && v && v.level === w.level) combine(w, v);
         else if (exposed(i)) assign(w || crew.find((z) => !z.active) || crew[0], i);
@@ -1853,9 +2119,11 @@
         w.swing = Math.max(0, w.swing - dt);
         if (working && d < 6 && (w.cool -= dt) <= 0) {
           w.cool = 0.8 / (1 + (w.level - 1) / (w.level + 5) + levels[0] / (levels[0] + 25));
+          if (w.role === 5) w.cool *= 1.25;
           w.swing = 0.24;
           const drilling = ["rock", "core"].includes(game.tiles[i].type);
-          hit(
+          strike(
+            w,
             i,
             Math.round(
               (4 + 3 * (w.level - 1)) *
@@ -1891,16 +2159,27 @@
               w.x = home(w);
               w.y = stageY;
             });
-            game.depth++;
-            game.crystals++;
-            game.blastUsed = false;
+            const second = moreRooms();
+            game.room = second ? 1 : 0;
+            if (!second) {
+              game.depth++;
+              game.crystals++;
+              game.blastUsed = false;
+            }
+            crew.forEach((w) => delete w.ghost);
             game.tiles = preview;
-            preview = generate(game.depth + 1);
+            preview = nextGrid();
             save();
-            hint("Shaft " + game.depth + " • +1 crystal");
+            hint(
+              second ? "Room 2 • Follow the gold vein" : "Shaft " + game.depth + " • +1 crystal",
+            );
           }
         } else {
-          crew.forEach((w) => mine(w, dt));
+          pulse(dt);
+          crew.forEach((w) => {
+            mine(w, dt);
+            if (!powerLocked()) haunt(w, dt);
+          });
           if (!game.tiles.some((t) => t.hp)) {
             scroll = 1.2;
             aiming = false;
@@ -2053,6 +2332,8 @@
           box(-21, -22, 42, 40, "#481629", 9);
           for (const k of [-1, 1]) line("#ff6659", 7, -12, 12 * k, 12, -12 * k);
           dot(0, 0, 6, "#ffdc96");
+        } else if (t.type === "core" && game.depth % 25 === 0 && game.depth !== 500) {
+          face(t);
         } else if (t.type === "core" && game.depth === 500) {
           c.scale(1 + 0.05 * Math.sin(time * 5), 1 + 0.05 * Math.sin(time * 5));
           poly("#471942", 0, 24, -25, -4, -23, -19, -10, -26, 0, -16, 10, -26, 23, -19, 25, -4);
@@ -2070,6 +2351,12 @@
           poly(light, -23, 6, -14, -10, 5, -17, 0, -7, -13, -1);
         } else treasure(t.type);
         c.restore();
+        if (i === 26 && t === guardian() && t.timer <= 1.8) {
+          c.strokeStyle = "#ffe366";
+          c.lineWidth = 4;
+          c.strokeRect(-30, -30, 60, 60);
+          text("TAP", 0, -21, 14, "#fff590", true);
+        }
         const f = t.hp / t.max;
         if (f < 1) line("#281e2a", 3, -21, -30, -7, -15, -11, -5, 4, 4, -1, 16);
         if (f < 0.55) line("#281e2a", 3, 25, -22, 16, -10, 4, 4, 17, 12, 14, 24);
@@ -2086,7 +2373,9 @@
       function zombie(w, x, y) {
         c.save();
         c.translate(x, y);
-        const hat = ["#ffbe25", "#53dcff", "#f18aff", "#ff7048"][(w.level - 1) % 4];
+        const hat = w.role
+          ? roles[w.role][2]
+          : ["#ffbe25", "#53dcff", "#f18aff", "#ff7048"][(w.level - 1) % 4];
         const walk = Math.sin(time * 6 + x) * 1.4;
         box(-16, 12, 33, 8, "#110e2099");
         for (let a of [-12, 3]) box(a, 7, 10, 10, "#252638");
@@ -2109,6 +2398,21 @@
         box(-16, -32, 32, 14, hat, 9);
         box(-20, -20, 40, 5, "#a06330");
         box(-20, -22, 40, 5, hat);
+        if (w.role === 1) {
+          dot(-10, -29, 8, "#25212c");
+          line("#ffb658", 3, -10, -34, -6, -39);
+          dot(-5, -39, 3, "#ff5729");
+        }
+        if (w.role === 2) poly("#eaffff", -15, -29, -9, -43, -3, -29);
+        if (w.role === 3)
+          poly("#ffad29", -17, -28, -18, -41, -9, -34, 0, -43, 9, -34, 18, -41, 17, -28);
+        if (w.role === 4) {
+          poly("#824eb0", -17, -28, -6, -44, 17, -28);
+          dot(-6, -42, 3, "#e5bbff");
+        }
+        if (w.role === 5)
+          for (let a of [-1, 1]) poly("#d1fff8", a * 10, -28, a * 21, -39, a * 17, -24);
+
         dot(3, -24, 7, "#334051");
         dot(3, -24, 5, "#fff487");
         dot(2, -25, 3, "#fff");
@@ -2159,11 +2463,12 @@
           "ready",
           !quest.won && reached(nextGoal) && !needs(nextGoal).length,
         );
-        const done = cleared(),
-          pct = driving ? yard.progress() : done / N;
+        const done = cleared() + (extended() && game.room ? N : 0),
+          total = extended() ? 2 * N : N,
+          pct = driving ? yard.progress() : done / total;
         box(0, 0, 450, driving ? 127 : 160, "#101b21", 0);
         text(driving ? yard.name().toUpperCase() : "SHAFT " + game.depth, 107, 21, 15, "#ffefc8");
-        text(driving ? yard.stage() + " / 24" : done + " / " + N, 194, 21, 15, "#b6cdd2");
+        text(driving ? yard.stage() + " / 24" : done + " / " + total, 194, 21, 15, "#b6cdd2");
         box(59, 37, 165, 8, "#30424a", 2);
         box(59, 37, 165 * pct, 8, driving ? "#63dae4" : "#96db78", 2);
         for (let i = 1; i < 10; i++) box(59 + i * 16.5, 37, 2, 8, "#101b21", 0);
@@ -2198,18 +2503,32 @@
           : aiming
             ? "Tap any block • 3×3 blast"
             : scroll
-              ? "Shaft cleared • +1 crystal"
-              : boss
-                ? seals()
-                  ? "Break red seals • " + seals() + " left"
-                  : game.depth === 500
-                    ? "Heart exposed • Clear this shaft"
-                    : "Core exposed • +4 crystals"
-                : strata[zone(game.depth)][0] +
-                  " • " +
-                  (gem && cleared() < 12
-                    ? "Gem bonus • " + (12 - cleared()) + " blocks left"
-                    : "Power " + (1 + levels[0]) + " / " + requiredPower() + " • Next " + next);
+              ? moreRooms()
+                ? "Room cleared • Keep climbing"
+                : "Shaft cleared • +1 crystal"
+              : guardian()
+                ? bossName() +
+                  " " +
+                  Math.ceil((100 * guardian().hp) / guardian().max) +
+                  "% • " +
+                  (guardian().timer <= 1.8
+                    ? "Tap boss to counter!"
+                    : seals()
+                      ? seals() + " seals left"
+                      : "Exposed • +10 crystals")
+                : boss
+                  ? seals()
+                    ? "Break red seals • " + seals() + " left"
+                    : game.depth === 500
+                      ? "Heart exposed • Clear this shaft"
+                      : "Core exposed • +4 crystals"
+                  : (extended()
+                      ? "Room " + (game.room ? 2 : 1) + "/2"
+                      : strata[zone(game.depth)][0]) +
+                    " • " +
+                    (gem && cleared() < 12
+                      ? "Gem bonus • " + (12 - cleared()) + " blocks left"
+                      : "Power " + (1 + levels[0]) + " / " + requiredPower() + " • Next " + next);
         // A striped gate separates this shaft from the next one.
         const stripe = locked ? "#ef8053" : scroll ? "#9be892" : "#ecac48";
         box(0, 126, 450, 34, "#19292e", 0);
@@ -2300,6 +2619,7 @@
         crew
           .filter((w) => w !== drag?.w)
           .forEach((w) => zombie(w, scroll ? home(w) : w.x, scroll ? stageY : w.y));
+        if (!scroll) for (const w of crew) if (w.ghost) drawGhost(w.ghost);
         hud();
         particles();
         if (drag?.w) zombie(drag.w, drag.x, drag.y);
@@ -3376,6 +3696,7 @@
                   quest.runs++;
                   Object.assign(game, {
                     depth: 1,
+                    room: 0,
                     gold: 80,
                     hired: 0,
                     fraction: 0,
@@ -3384,7 +3705,7 @@
                     driving: false,
                   });
                   levels.fill(0);
-                  crew.splice(0, crew.length, worker(), worker());
+                  crew.splice(0, crew.length, worker(), { ...worker(), role: 1 });
                   crew.forEach((w) => (w.x = home(w)));
                   game.tiles = generate();
                   preview = generate(2);
