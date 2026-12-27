@@ -465,6 +465,51 @@
           inset 0 0 0 3px #83fff4,
           0 4px #101528;
       }
+
+      #tools {
+        position: absolute;
+        top: 21.9%;
+        left: 4%;
+        width: 92%;
+        display: flex;
+        gap: 2cqw;
+        height: 5.1%;
+      }
+      #tools button {
+        flex: 1;
+        font-size: 3.2cqw;
+        border-radius: 2cqw;
+      }
+      #lab {
+        background: linear-gradient(#7459c5, #473486);
+        color: #e6e3ff;
+      }
+      #blast {
+        background: linear-gradient(#ed8145, #aa3f2a);
+      }
+      #blast[aria-pressed="true"] {
+        outline: 3px solid #fff1a9;
+      }
+      #research {
+        max-height: 94dvh;
+        overflow: auto;
+        padding: 18px;
+      }
+      #research p {
+        margin: 8px 0;
+      }
+      #research button {
+        margin-top: 9px;
+        padding: 10px;
+      }
+      #research span {
+        display: block;
+        font-size: 13px;
+        color: #c4e4ff;
+      }
+      #labStatus {
+        color: #a3fcff;
+      }
     </style>
   </head>
   <body>
@@ -497,8 +542,8 @@
       <section id="mineGuide">
         <h2>ZOMBIE MINE</h2>
         <p>
-          <strong>Drag a miner</strong> onto an exposed block. Aim for red TNT barrels to blast a
-          path through the rock.
+          <strong>Drag a miner</strong> onto an exposed block. Use Blast to reach a TNT barrel or
+          open a path to the purple gem.
         </p>
         <p>
           <strong>Merge matching levels</strong> for a stronger miner. Open Crew to sell a zombie or
@@ -555,6 +600,7 @@
           Dozer
         </button>
       </nav>
+      <div id="tools"><button id="lab">Mine Lab</button><button id="blast">Blast</button></div>
       <footer>
         <button>⛏ Power<small></small><b></b></button>
         <button>✦ Gold Value<small></small><b></b></button>
@@ -572,13 +618,14 @@
     </main>
     <dialog id="menuHelp" aria-label="Pause menu">
       <h1>GRAVE SHIFT</h1>
-      <p>Game paused • v2.6</p>
+      <p>Game paused • v2.7</p>
       <button class="green" id="resume">Resume</button>
       <details>
         <summary>Zombie Mine</summary>
         <p>
-          Drag a miner onto an exposed block or tap a target. Clear every block to climb. TNT blasts
-          nearby tiles. Upgrade Power every three shafts.
+          Mine the purple gem within 12 blocks for bonus crystals. Spend crystals in the Lab. Blast
+          a 3×3 area once per shaft. Drag a miner onto an exposed block or tap a target. Clear every
+          block to climb. TNT blasts nearby tiles. Upgrade Power every three shafts.
         </p>
       </details>
       <details>
@@ -639,6 +686,17 @@
       </section>
       <div id="parts" hidden></div>
       <button class="green" id="return">Back to mine</button>
+    </dialog>
+    <dialog id="research" aria-label="Mine Lab">
+      <h1>Mine Lab</h1>
+      <p id="labStatus"></p>
+      <p>
+        Clear a shaft for 1 crystal. Break the purple gem within the first 12 blocks for 2 more.
+        Every fifth shaft has a core worth 4 crystals.
+      </p>
+      <p>Blast any 3×3 area once per shaft. Break the two red seals to weaken the core.</p>
+      <div id="projects"></div>
+      <button id="closeLab" class="green">Back to mine</button>
     </dialog>
     <script>
       "use strict";
@@ -702,8 +760,89 @@
         expiry = time + 2;
       }
 
+      // Research persists independently of gold. A shaft pays its clear bonus only on transition.
+      game.research ??= [0, 0, 0];
+      game.crystals ??= 0;
+      game.blastUsed ??= false;
+      const research = game.research;
+      const lab = $("#research"),
+        blast = $("#blast");
+      let aiming = false;
+      const strata = [
+        ["Copper Ridge", "#6a3629", "#ac603c", "#dd9156", "#8d482e"],
+        ["Ice Rift", "#1b4057", "#39798c", "#74c9ca", "#2c647a"],
+        ["Ember Pit", "#59212e", "#a73934", "#fd865b", "#862b38"],
+        ["Void Reef", "#402856", "#704c87", "#b084d3", "#573e72"],
+      ];
+      const zone = (d) => Math.floor((d - 1) / 5) % strata.length;
+      const researchCost = (i) => 3 + 2 * research[i];
+      function showLab() {
+        const d = game.depth;
+        $("#labStatus").textContent =
+          game.crystals +
+          " crystals • " +
+          strata[zone(d)][0] +
+          " • Core shaft " +
+          Math.ceil(d / 5) * 5;
+        $("#projects").replaceChildren(
+          ...["Rock drill", "Demolition", "Prospecting"].map((name, i) => {
+            const b = document.createElement("button"),
+              lv = research[i],
+              cost = researchCost(i);
+            b.disabled = lv >= 12 || game.crystals < cost;
+            b.textContent = name + " " + lv + "/12 • " + (lv >= 12 ? "MAX" : cost + " crystals");
+            const effect = document.createElement("span");
+            effect.textContent =
+              [
+                "+10% miner damage to rock and cores",
+                "+12% Blast and TNT damage",
+                "+8% gold from veins and chests",
+              ][i] + " per level";
+            b.append(effect);
+            b.onclick = () => {
+              if (game.crystals < cost || research[i] >= 12) return;
+              game.crystals -= cost;
+              research[i]++;
+              save();
+              showLab();
+            };
+            return b;
+          }),
+        );
+      }
+      $("#lab").onclick = () => {
+        drag = null;
+        aiming = false;
+        showLab();
+        lab.showModal();
+      };
+      $("#closeLab").onclick = () => lab.close();
+      blast.onclick = () => {
+        aiming = !aiming;
+        drag = null;
+      };
+      function detonate(i, manual = false) {
+        const scale = manual
+          ? 18 * hardness(game.depth)
+          : 21 * Math.min(hardness(game.depth), 1 + 0.28 * (game.depth - 1));
+        shake = 0.32;
+        effects.push({ ring: true, x: X(i), y: Y(i), life: 0.35 });
+        for (let j = 0; j < N; j++) {
+          if (Math.abs(X(i) - X(j)) <= step && Math.abs(Y(i) - Y(j)) <= step)
+            hit(j, Math.ceil(scale * (1 + 0.12 * research[1])));
+        }
+      }
       // Grid generation and exposed edges. A mined neighbor opens a face.
-      const health = { earth: 16, rock: 24, gold: 20, chest: 16, tnt: 1 };
+      const health = {
+        earth: 16,
+        rock: 24,
+        gold: 20,
+        chest: 16,
+        tnt: 1,
+        gem: 22,
+        seal: 30,
+        core: 115,
+      };
       // Bounded income bonuses: <3x from upgrades and <2x from depth.
       // Accumulate fractional gold so even small upgrades benefit dirt blocks.
       const goldBonus = () => 1 + (2 * levels[1]) / (20 + levels[1]);
@@ -711,7 +850,8 @@
       // Fixed depth milestones keep upgrades meaningful even when workers merge.
       const requiredPower = (depth = game.depth) => 1 + Math.floor((depth - 1) / 3);
       const powerLocked = () => levels[0] + 1 < requiredPower();
-      const hardness = (depth) => 1 + 0.16 * (depth - 1);
+      const hardness = (depth) =>
+        1 + 0.16 * (depth - 1) + (0.92 * Math.max(0, depth - 10) ** 2) / (depth + 15);
       const blockHP = (type, depth) =>
         type === "tnt" ? 1 : Math.ceil(health[type] * hardness(depth));
       function credit(base) {
@@ -774,13 +914,36 @@
             [plan[i], plan[j]] = [plan[j], plan[i]];
           }
         }
+        // Each layer changes the layout as well as the rock palette.
+        if (zone(depth) === 1) for (const i of [6, 7, 9, 10, 19, 20, 22, 23]) plan[i] = "rock";
+        if (zone(depth) === 2) for (const i of [2, 8, 14, 20, 26]) plan[i] = "tnt";
+        if (zone(depth) === 3) for (const i of [6, 11, 13, 16, 20, 21]) plan[i] = "gold";
+        plan[depth === 1 ? 7 : 6 + Math.floor(random() * 11)] = "gem";
+        if (depth % 5 === 0) {
+          for (const index of [12, 17]) {
+            if (plan[index] === "gem") plan[8] = "gem";
+            plan[index] = "seal";
+          }
+          plan[26] = "core";
+        }
         return plan.map((type) => {
           const max = blockHP(type, depth);
-          return { type, max, hp: max };
+          return { type, max, hp: max, zone: zone(depth) };
         });
       }
       if (!game.tiles.length) game.tiles = generate();
+      // Keep damaged tiles in the current shaft when upgrading older saves.
+      if (!game.deepMine) {
+        game.deepMine = true;
+        const first = game.tiles.find((t, i) => i >= 6 && t.hp === t.max && t.type === "earth");
+        if (first && !game.tiles.some((t) => t.type === "gem")) {
+          first.type = "gem";
+          first.hp = first.max = blockHP("gem", game.depth);
+        }
+      }
       let preview = generate(game.depth + 1);
+      const seals = () => game.tiles.filter((t) => t.hp && t.type === "seal").length;
+      const cleared = () => game.tiles.filter((t) => !t.hp).length;
       const alive = (i) => game.tiles[i]?.hp > 0;
       function near(i, j) {
         return Math.abs((i % C) - (j % C)) + Math.abs(Math.floor(i / C) - Math.floor(j / C));
@@ -970,6 +1133,7 @@
         if (!alive(i)) return;
         const tile = game.tiles[i],
           { type } = tile;
+        if (type === "core" && seals()) power = Math.max(1, Math.floor(power / (1 + seals() * 2)));
         tile.hp = Math.max(0, tile.hp - power);
         const x = X(i),
           y = Y(i);
@@ -982,15 +1146,25 @@
           shake = 0.38;
           burst(x, y, "#ff663b", 35);
           burst(x, y, "#ffdd50", 24);
-          effects.push({ ring: true, x, y, life: 0.35 });
-          // Marked broken before recursion, so neighboring barrels only fire once.
-          for (let j = 0; j < N; j++)
-            if (Math.abs(X(i) - X(j)) <= step && Math.abs(Y(i) - Y(j)) <= step)
-              hit(j, Math.ceil(21 * hardness(game.depth)));
+          detonate(i);
+        } else if (type === "gem" || type === "core") {
+          const prize = type === "core" ? 4 : cleared() <= 12 ? 2 : 0;
+          game.crystals += prize;
+          label(x, y, prize ? "+" + prize + " crystals" : "Too late", "#e8c3ff");
+          burst(x, y, "#d57aff", 26);
+          if (type === "core") reward(i, 35);
+        } else if (type === "seal") {
+          hint(seals() ? "One seal left" : "Core exposed!");
+          reward(i, 6);
         } else if (type === "chest" && crew.length < 8 && random() < 0.45) {
           spawn();
           hint("Treasure! Free zombie");
-        } else reward(i, { gold: 10, chest: 24, earth: 2, rock: 3 }[type]);
+        } else
+          reward(
+            i,
+            { gold: 10, chest: 24, earth: 2, rock: 3 }[type] *
+              (type === "chest" || type === "gold" ? 1 + 0.08 * research[2] : 1),
+          );
       }
 
       // Pointer controls: drag to assign, park or merge. Taps also work on small screens.
@@ -1014,7 +1188,6 @@
       function assign(w, i) {
         w.target = i;
         w.active = true;
-        w.cool = 0;
       }
       canvas.onpointerdown = (e) => {
         if (game.driving) {
@@ -1050,6 +1223,15 @@
           v = findWorker(p, w);
         const tap = Math.hypot(p.x - drag.start.x, p.y - drag.start.y) < 7;
         drag = null;
+        if (aiming) {
+          if (i >= 0 && !powerLocked() && !game.blastUsed && !scroll) {
+            aiming = false;
+            game.blastUsed = true;
+            detonate(i, true);
+            save();
+          }
+          return;
+        }
         if (w && tap) return openCrew(w);
         if (w && v && v.level === w.level) combine(w, v);
         else if (exposed(i)) assign(w || crew.find((z) => !z.active) || crew[0], i);
@@ -1071,6 +1253,7 @@
             if (!exposed(i)) return;
             const adjacent = previous >= 0 && near(previous, i) === 1;
             const d =
+              (tile.type === "core" && seals() ? 600 : 0) +
               (adjacent ? -100 : 0) +
               Math.hypot(w.x - X(i), w.y - 30 - Y(i)) +
               (crew.some((v) => v.target === i) ? 38 : 0);
@@ -1093,7 +1276,15 @@
         if (working && d < 6 && (w.cool -= dt) <= 0) {
           w.cool = 0.8 / (1 + (w.level - 1) / (w.level + 5) + levels[0] / (levels[0] + 25));
           w.swing = 0.24;
-          hit(i, Math.round((4 + 3 * (w.level - 1)) * (1 + 0.12 * levels[0])));
+          const drilling = ["rock", "core"].includes(game.tiles[i].type);
+          hit(
+            i,
+            Math.round(
+              (4 + 3 * (w.level - 1)) *
+                (1 + 0.12 * levels[0]) *
+                (drilling ? 1 + 0.1 * research[0] : 1),
+            ),
+          );
         }
       }
       // A locked shaft cannot depend on the quarry wallet. Earn only the
@@ -1121,15 +1312,18 @@
               w.y = 609;
             });
             game.depth++;
+            game.crystals++;
+            game.blastUsed = false;
             game.tiles = preview;
             preview = generate(game.depth + 1);
             save();
-            hint("Shaft " + game.depth + " unlocked!");
+            hint("Shaft " + game.depth + " • +1 crystal");
           }
         } else {
           crew.forEach((w) => mine(w, dt));
           if (!game.tiles.some((t) => t.hp)) {
             scroll = 1.2;
+            aiming = false;
             drag = null;
             crew.forEach((w) => (w.target = -1));
             hint("Gate open!");
@@ -1249,7 +1443,7 @@
         const stone = t.type === "rock" || t.type === "gold";
         const [side, base, light, dark] = stone
           ? ["#34304b", "#666582", "#9493ad", "#504e69"]
-          : ["#6a3629", "#ac603c", "#dd9156", "#8d482e"];
+          : strata[t.zone ?? zone(game.depth)].slice(1);
         box(-33, -33, 66, 66, side, 9);
         box(-32, -33, 64, 58, light, 9);
         box(-32, -28, 64, 54, base, 8);
@@ -1259,14 +1453,29 @@
             v = 19 * Math.cos(i + j * 7);
           box(u - 3, v - 2, 4 + (j % 5), 3 + (j % 4), j % 3 ? dark : light, 2);
         }
-        if (t.type === "rock") {
+        if (t.type === "gem") {
+          const lit = cleared() < 12;
+          poly(lit ? "#5621af" : "#484056", 0, -26, 20, -7, 13, 9, 0, 18, -13, 9, -20, -7);
+          poly(lit ? "#edb8ff" : "#b4aaba", 0, -26, 7, -6, 0, 16, -12, -6);
+          poly(lit ? "#a671fc" : "#81758d", 0, -26, 20, -7, 7, -6);
+          text(lit ? "+2" : "–", 0, 4, 15, "white", true);
+        } else if (t.type === "seal") {
+          box(-21, -22, 42, 40, "#481629", 9);
+          for (const k of [-1, 1]) line("#ff6659", 7, -12, 12 * k, 12, -12 * k);
+          dot(0, 0, 6, "#ffdc96");
+        } else if (t.type === "core") {
+          dot(0, -3, 24, "#1b1429");
+          dot(0, -3, 20, seals() ? "#ed5049" : "#4de7df");
+          dot(0, -3, 15, "#352841");
+          text(seals() ? "×" + (1 + 2 * seals()) : "+4", 0, -3, 16);
+        } else if (t.type === "rock") {
           poly(dark, -23, 6, -14, -10, 5, -17, 22, -5, 13, 13, -12, 15);
           poly(light, -23, 6, -14, -10, 5, -17, 0, -7, -13, -1);
         } else treasure(t.type);
         const f = t.hp / t.max;
         if (f < 1) line("#281e2a", 3, -21, -30, -7, -15, -11, -5, 4, 4, -1, 16);
         if (f < 0.55) line("#281e2a", 3, 25, -22, 16, -10, 4, 4, 17, 12, 14, 24);
-        if (!exposed(i)) box(-33, -33, 66, 66, "#19132935", 9);
+        if (!aiming && !exposed(i)) box(-33, -33, 66, 66, "#19132935", 9);
         else if (drag || !crew.some((w) => w.active)) {
           c.strokeStyle = drag && cell(drag) === i ? "#86ffad" : "#ffda7977";
           c.lineWidth = 2;
@@ -1316,29 +1525,6 @@
         box(-20, 12, 40, 17, "#162238", 8);
         text("Lv. " + w.level, 0, 20, 12, hat);
         c.restore();
-      }
-      function gate() {
-        box(0, 566, 450, 43, "#161626");
-        for (let x = -20; x < 460; x += 28)
-          poly("#e99827", x, 573, x + 14, 573, x + 2, 601, x - 12, 601);
-        box(0, 566, 450, 6, "#636277");
-        box(0, 601, 450, 6, "#49495e");
-        box(114, 568, 222, 37, "#15182a", 10);
-        text(
-          scroll
-            ? "GATE OPEN"
-            : powerLocked()
-              ? "NEED POWER " + requiredPower()
-              : "CLEAR TO UNLOCK",
-          235,
-          587,
-          15,
-          scroll ? "#94ff99" : "#ffda77",
-        );
-        box(142, 576, 14, 17, "#ffc04a", 7);
-        box(145, 579, 8, 10, "#15182a");
-        box(139, 584, 20, 12, "#ffc04a");
-        dot(149, 589, 2, "#432737");
       }
       function particles() {
         for (const p of effects) {
@@ -1401,15 +1587,44 @@
         }
         const locked = powerLocked();
         const next = requiredPower(game.depth + 1);
+        const boss = game.tiles.some((t) => t.type === "core" && t.hp);
+        const gem = game.tiles.some((t) => t.type === "gem" && t.hp);
+        const labLabel = "Lab • " + game.crystals + " crystals";
+        if ($("#lab").textContent !== labLabel) $("#lab").textContent = labLabel;
+        blast.disabled = locked || game.blastUsed || !!scroll;
+        blast.setAttribute("aria-pressed", aiming);
+        const caption = aiming ? "Cancel blast" : game.blastUsed ? "Blast used" : "Blast • 1 left";
+        if (blast.textContent !== caption) blast.textContent = caption;
         const status = locked
           ? "Mining paused  •  Power " + (1 + levels[0]) + " / " + requiredPower()
-          : "Power " +
-            (levels[0] + 1) +
-            "  •  Required " +
-            requiredPower() +
-            "  •  Next shaft " +
-            next;
-        box(20, 139, 410, 32, "#111528ed", 10);
+          : aiming
+            ? "Tap any block • 3×3 blast"
+            : scroll
+              ? "Shaft cleared • +1 crystal"
+              : boss
+                ? seals()
+                  ? "Break red seals • " + seals() + " left"
+                  : "Core exposed • +4 crystals"
+                : strata[zone(game.depth)][0] +
+                  " • " +
+                  (gem && cleared() < 12
+                    ? "Gem bonus • " + (12 - cleared()) + " blocks left"
+                    : "Power " + (1 + levels[0]) + " / " + requiredPower() + " • Next " + next);
+        // A striped gate separates this shaft from the next one.
+        box(0, 134, 450, 39, "#12172b", 0);
+        for (let j = -15; j < 450; j += 25)
+          poly(
+            locked ? "#e15d37" : scroll ? "#5be1a2" : "#dc992e",
+            j,
+            137,
+            j + 12,
+            137,
+            j - 2,
+            170,
+            j - 14,
+            170,
+          );
+        box(34, 134, 382, 39, "#111528", 8);
         text(status, 225, 155, 15, locked || next > levels[0] + 1 ? "#ffca55" : "#86efbf");
         upgrades[0].classList.toggle("green", locked);
         const help = locked
@@ -1423,7 +1638,18 @@
               : crew.some((w) => !w.active)
                 ? "Drag a zombie onto a block"
                 : "Mining automatically • Drag to redirect";
-        text(help, 225, 670, 16, "#e3e8fd", true);
+        text(
+          aiming
+            ? "Aim at TNT to start a chain reaction"
+            : !locked && gem && cleared() < 12 && time >= expiry && crew.some((w) => w.active)
+              ? "Mine the purple gem before block 13"
+              : help,
+          225,
+          670,
+          16,
+          "#e3e8fd",
+          true,
+        );
         buy.disabled = crew.length < 8 && game.gold < hirePrice();
         merge.disabled = !pair();
         const set = (el, str) => {
@@ -1453,13 +1679,15 @@
           for (let y = -225; y < 620; y += 48) box(x + 2, y, 14, 43, "#855043");
         }
         game.tiles.forEach((t, i) => block(i, t));
+        if (aiming && drag) {
+          const i = cell(drag);
+          if (i >= 0) box(X(i) - 102, Y(i) - 102, 204, 204, "#ffbf5555", 10);
+        }
         c.save();
         c.translate(0, -390);
         for (let i = 0; i < (scroll ? N : 12); i++) block(i, preview[i]);
         c.restore();
         box(0, -195, 450, 370, "rgba(12,14,35," + 0.75 * (1 - progress) + ")");
-        c.translate(0, -389);
-        gate();
 
         c.restore();
         for (let i = 0; i < 3; i++) {
@@ -1552,13 +1780,38 @@
         const quota = () => [15, 25, 40, 60, 80][Math.min(4, s.orders)];
         const bonus = () => quota() + 5;
         const model = () => (s.loader ? "Mag Loader" : "Dozer");
-        // Each completed order improves the loader's reach, up to five ranks.
-        const rank = () => Math.min(5, Math.max(0, s.orders - 2));
-        const field = () => 104 + rank() * 8;
+        // Orders grant ranks 1–5. Higher ranks require ore from successive tiers.
+        s.mastery ??= 0;
+        s.refined ??= 0;
+        const rank = () => Math.min(5, Math.max(0, s.orders - 2)) + s.mastery;
+        const targetOre = () => s.mastery + 1;
+        const refineGoal = () => 100 + 50 * s.mastery;
+        function skillText() {
+          if (rank() < 5) return "Complete an order to improve range";
+          if (rank() === 12) return "Maximum field strength";
+          if (s.level < targetOre()) return "Open the " + names[targetOre()] + " gate to train";
+          return "Crush " + names[targetOre()] + " or better • " + s.refined + "/" + refineGoal();
+        }
+        const field = () => 104 + Math.min(5, rank()) * 8 + s.mastery * 4;
         let notification = "",
           until = 0;
         function processOre(kind) {
           const payout = values[kind];
+          if (
+            s.loader &&
+            rank() >= 5 &&
+            rank() < 12 &&
+            kind >= targetOre() &&
+            s.level >= targetOre()
+          ) {
+            s.refined++;
+            if (s.refined >= refineGoal()) {
+              s.mastery++;
+              s.refined = 0;
+              notification = "Magnet rank " + rank() + " • Field improved";
+              until = time + 3;
+            }
+          }
           s.crushed++;
           s.orderProgress++;
           s.parts += payout;
@@ -1567,8 +1820,10 @@
             s.parts += extra;
             s.orders++;
             s.orderProgress = 0;
-            notification = "Order " + s.orders + " complete • +" + extra + " parts";
-            until = time + 2.6;
+            if (time >= until || !notification.startsWith("Magnet")) {
+              notification = "Order " + s.orders + " complete • +" + extra + " parts";
+              until = time + 2.6;
+            }
             save();
           }
           return payout;
@@ -1692,8 +1947,8 @@
           $("#requirement").textContent = s.hasLoader
             ? "Magnet rank " +
               rank() +
-              "/5" +
-              (rank() < 5 ? " • Complete an order to improve range" : " • Maximum range")
+              "/12 • " +
+              (s.loader ? skillText() : "Switch to Mag Loader to train")
             : Math.min(s.crushed, buildGoal) +
               " / 40 rocks crushed • " +
               Math.min(s.parts, buildPrice) +
@@ -1786,20 +2041,31 @@
                     : s.parts >= prices[s.level + 1]
                       ? "Gate reached • Tap Unlock above"
                       : "Need " + format(prices[s.level + 1] - s.parts) + " parts • " + route
-                  : s.queue.length
-                    ? "Crushing • " + s.queue.length + " left"
-                    : !s.hasLoader && s.crushed === 0
-                      ? "Push ore into the rollers • " + route
-                      : !s.hasLoader && s.crushed < buildGoal
-                        ? "Mag Loader • " + s.crushed + "/40 rocks • " + route
-                        : "Order " +
-                          (s.orders + 1) +
-                          " • " +
-                          s.orderProgress +
-                          "/" +
-                          quota() +
-                          " • " +
-                          route;
+                  : s.loader && rank() >= 5 && rank() < 12 && s.level >= targetOre()
+                    ? "Magnet " +
+                      rank() +
+                      " • " +
+                      names[targetOre()] +
+                      "+ " +
+                      s.refined +
+                      "/" +
+                      refineGoal() +
+                      " • " +
+                      route
+                    : s.queue.length
+                      ? "Crushing • " + s.queue.length + " left"
+                      : !s.hasLoader && s.crushed === 0
+                        ? "Push ore into the rollers • " + route
+                        : !s.hasLoader && s.crushed < buildGoal
+                          ? "Mag Loader • " + s.crushed + "/40 rocks • " + route
+                          : "Order " +
+                            (s.orders + 1) +
+                            " • " +
+                            s.orderProgress +
+                            "/" +
+                            quota() +
+                            " • " +
+                            route;
           box(0, 659, 450, 35, "#161e34", 0);
           text(tip, 225, 677, 16, "#fff", true);
           const set = (el, value) => {
@@ -1828,6 +2094,8 @@
         function mode(on) {
           game.driving = on;
           $("#mineGuide").hidden = on;
+          $("#tools").hidden = on;
+          aiming = false;
           $("#dozerGuide").hidden = !on;
           release(true);
           drag = null;
@@ -1899,8 +2167,8 @@
             if (s.loader && target) {
               const u = (a.x - x) * cos + (a.y - y) * sin;
               const v = (a.x - x) * sin - (a.y - y) * cos;
-              if (v > 40 && v < field() && Math.abs(u) < width + 44) {
-                const pull = clamp(u, -55, 55) * dt * 3.4;
+              if (v > 40 && v < field() && Math.abs(u) < width + 44 + s.mastery * 3) {
+                const pull = clamp(u, -55, 55) * dt * (3.4 + 0.25 * s.mastery);
                 a.x -= cos * pull;
                 a.y -= sin * pull;
               }
@@ -2285,7 +2553,7 @@
 
       let last = performance.now();
       function frame(now) {
-        if (!dialog.open && !roster.open && !$("#workshop").open) {
+        if (!dialog.open && !roster.open && !$("#workshop").open && !$("#research").open) {
           const dt = Math.min(0.06, (now - last) / 1000);
           tick(dt);
           yard.step(dt);
