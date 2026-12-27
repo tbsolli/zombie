@@ -409,6 +409,62 @@
           color: #a6b6d7;
         }
       }
+
+      #garage b,
+      #balance,
+      #orders {
+        color: #84f0eb;
+      }
+      #garage b:before {
+        background: #4cbfcf;
+        border-color: #a6fff4;
+        border-radius: 2px;
+        box-shadow: inset 0 0 0 2px #196680;
+        transform: rotate(45deg);
+        width: 0.6em;
+        height: 0.6em;
+      }
+      #workshop h1 {
+        font-size: 23px;
+      }
+      #tabs {
+        display: flex;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      #tabs button[aria-pressed="true"] {
+        background: #138673;
+      }
+      #orders {
+        font-size: 13px;
+        padding: 9px;
+        background: #101932;
+        border-radius: 12px;
+        margin: 8px 0;
+      }
+      #orders progress {
+        display: block;
+        width: 100%;
+        height: 8px;
+        accent-color: #62e1c5;
+        margin-top: 5px;
+      }
+      #fleet strong {
+        font-size: 18px;
+        color: #ffdc71;
+      }
+      #workshop #vehicle {
+        color: #fff;
+        background: linear-gradient(#249e93, #146761);
+      }
+      #workshop #vehicle:disabled {
+        opacity: 0.72;
+      }
+      #garage #shop.ready {
+        box-shadow:
+          inset 0 0 0 3px #83fff4,
+          0 4px #101528;
+      }
     </style>
   </head>
   <body>
@@ -449,8 +505,8 @@
           buy a matching partner.
         </p>
         <p>
-          <strong>Upgrade Power</strong> every three shafts. Short on gold? Switch to Dozer and feed
-          the crushers.
+          <strong>Upgrade Power</strong> every three shafts. When a shaft is locked, your crew earns
+          any missing gold on a recovery shift.
         </p>
       </section>
       <section id="dozerGuide" hidden>
@@ -460,18 +516,20 @@
           front of you.
         </p>
         <p>
-          <strong>Push ore into the purple rollers</strong> to earn gold. Side guards in the Garage
-          help keep stones from spilling.
+          <strong>Push ore into the purple rollers</strong> to make parts. Crush 40 rocks and spend
+          120 parts in the Garage to build the Mag Loader.
         </p>
         <p>
           <strong>Approach a striped gate</strong> to unlock the next tier. Your miners keep working
           while you drive.
         </p>
       </section>
-      <p class="local">Progress saves in this browser. Both mines share gold.</p>
+      <p class="local">Progress saves in this browser. Miners earn gold. Crushers make parts.</p>
       <a href="https://github.com/tbsolli/zombie" target="_blank" rel="noopener"
-        >View on GitHub <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="2"/></svg></a
-      >
+        >View on GitHub
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="2" /></svg
+      ></a>
     </aside>
     <main>
       <canvas
@@ -509,12 +567,12 @@
       <footer id="garage" hidden>
         <button>Blade<small></small><b></b></button><button>Engine<small></small><b></b></button
         ><button>Crusher<small></small><b></b></button
-        ><button id="shop">Garage<small>Build & paint</small>⚙</button>
+        ><button id="shop">Garage<small>Vehicles</small>⚙</button>
       </footer>
     </main>
     <dialog id="menuHelp" aria-label="Pause menu">
       <h1>GRAVE SHIFT</h1>
-      <p>Game paused • v2.5.1</p>
+      <p>Game paused • v2.6</p>
       <button class="green" id="resume">Resume</button>
       <details>
         <summary>Zombie Mine</summary>
@@ -527,14 +585,17 @@
         <summary>Crew &amp; upgrades</summary>
         <p>
           Merge two zombies of the same level. Tap a miner to sell it or buy a matching partner.
-          Spawn Level improves new hires. Gold Value boosts earnings in both mines.
+          Spawn Level improves new hires. Gold Value boosts mining income. When Power is too low,
+          your crew automatically earns the missing gold for the next Power level.
         </p>
       </details>
       <details>
         <summary>Dozer &amp; Garage</summary>
         <p>
           Hold above the blade to climb. Push ore into purple rollers and approach a striped gate to
-          unlock the next tier. Open Garage to customize your machine.
+          unlock the next tier. Crushers pay parts for gates, upgrades and vehicles. Complete orders
+          for bonus parts. In Garage, build the Mag Loader after crushing 40 rocks. Its magnetic
+          blade pulls ore inward while you drive.
         </p>
       </details>
       <details>
@@ -561,9 +622,22 @@
       <h1>Garage</h1>
       <p id="balance"></p>
       <canvas id="preview" width="220" height="216"></canvas>
-      <div id="styles"></div>
-      <p>Choose a finish. All designs are free.</p>
-      <div id="parts"></div>
+      <div id="tabs">
+        <button data-panel="fleet">Vehicles</button><button data-panel="stylesPanel">Paint</button
+        ><button data-panel="parts">Equipment</button>
+      </div>
+      <section id="fleet">
+        <strong id="model"></strong>
+        <p id="spec"></p>
+        <button id="vehicle"></button>
+        <p id="requirement"></p>
+        <div id="orders"></div>
+      </section>
+      <section id="stylesPanel" hidden>
+        <div id="styles"></div>
+        <p>All finishes are free.</p>
+      </section>
+      <div id="parts" hidden></div>
       <button class="green" id="return">Back to mine</button>
     </dialog>
     <script>
@@ -631,7 +705,7 @@
       // Grid generation and exposed edges. A mined neighbor opens a face.
       const health = { earth: 16, rock: 24, gold: 20, chest: 16, tnt: 1 };
       // Bounded income bonuses: <3x from upgrades and <2x from depth.
-      // Accumulate fractional gold so even small upgrades benefit silver.
+      // Accumulate fractional gold so even small upgrades benefit dirt blocks.
       const goldBonus = () => 1 + (2 * levels[1]) / (20 + levels[1]);
       const depthBonus = () => 1 + (game.depth - 1) / (game.depth + 49);
       // Fixed depth milestones keep upgrades meaningful even when workers merge.
@@ -1022,7 +1096,21 @@
           hit(i, Math.round((4 + 3 * (w.level - 1)) * (1 + 0.12 * levels[0])));
         }
       }
+      // A locked shaft cannot depend on the quarry wallet. Earn only the
+      // shortfall for Power, including on old saves several levels behind.
+      function recoveryShift(dt) {
+        if (!powerLocked() || game.gold >= cost(0)) {
+          game.recovery = 0;
+          return;
+        }
+        game.recovery = (game.recovery || 0) + dt;
+        if (game.recovery >= 1) {
+          game.recovery--;
+          game.gold = Math.min(cost(0), game.gold + Math.ceil(cost(0) / 30));
+        }
+      }
       function tick(dt) {
+        recoveryShift(dt);
         time += dt;
         shake = Math.max(0, shake - dt);
         if (scroll) {
@@ -1298,8 +1386,13 @@
           box(20, 42, (199 * done) / N, 9, "#4edca3");
         }
         box(248, 13, 132, 40, "#0a1022", 20);
-        coin(269, 32, 14);
-        text(format(game.gold), 323, 33, 21, "#ffe068");
+        if (driving) {
+          text("PARTS", 284, 33, 13, "#81e7ed");
+          text(format(game.dozer.parts), 342, 33, 18, "#acfff1");
+        } else {
+          coin(269, 32, 14);
+          text(format(game.gold), 323, 33, 21, "#ffe068");
+        }
         box(0, 694, 450, 106, "#151d33", 0);
         box(0, 693, 450, 3, "#414a63");
         if (driving) {
@@ -1322,7 +1415,7 @@
         const help = locked
           ? game.gold >= cost(0)
             ? "Upgrade Power below to resume"
-            : "Use Dozer to earn gold for Power"
+            : "Recovery shift • " + (cost(0) - game.gold) + " gold to Power"
           : time < expiry
             ? message
             : drag
@@ -1434,8 +1527,8 @@
             "Cobalt",
             "Opal",
           ],
-          prices = [0, 350, 1800, 6000, 10500, 16500, 23500, 32000],
-          values = [1, 2, 4, 7, 10, 13, 16, 20],
+          prices = [0, 140, 420, 850, 1450, 2300, 3300, 4500],
+          values = [2, 3, 5, 7, 10, 13, 16, 20],
           lastTier = names.length - 1;
         const rand = Math.random;
         const finishes = [
@@ -1446,12 +1539,46 @@
           ["Neon", "#af58ff", "#54f8ef", "#492876"],
           ["Onyx", "#43516c", "#ff9164", "#182132"],
         ];
+        // Quarry progression remains independent of the zombie wallet.
+        s.parts ??= 0;
+        s.crushed ??= 0;
+        s.orders ??= 0;
+        s.orderProgress ??= 0;
+        s.hasLoader ??= false;
+        s.loader ??= false;
+        const buildPrice = 120,
+          buildGoal = 40;
+        const ready = () => !s.hasLoader && s.parts >= buildPrice && s.crushed >= buildGoal;
+        const quota = () => [15, 25, 40, 60, 80][Math.min(4, s.orders)];
+        const bonus = () => quota() + 5;
+        const model = () => (s.loader ? "Mag Loader" : "Dozer");
+        // Each completed order improves the loader's reach, up to five ranks.
+        const rank = () => Math.min(5, Math.max(0, s.orders - 2));
+        const field = () => 104 + rank() * 8;
+        let notification = "",
+          until = 0;
+        function processOre(kind) {
+          const payout = values[kind];
+          s.crushed++;
+          s.orderProgress++;
+          s.parts += payout;
+          if (s.orderProgress >= quota()) {
+            const extra = bonus();
+            s.parts += extra;
+            s.orders++;
+            s.orderProgress = 0;
+            notification = "Order " + s.orders + " complete • +" + extra + " parts";
+            until = time + 2.6;
+            save();
+          }
+          return payout;
+        }
         s.paint ??= 0;
         s.grip ??= 0;
         s.wings ??= 0;
         s.intake ??= 0;
-        const blade = () => 36 + 4 * s.size,
-          lip = () => 5 + 3 * s.wings;
+        const blade = (mag = s.loader) => 36 + 4 * s.size + (mag ? 15 : 0),
+          lip = (mag = s.loader) => 5 + 3 * s.wings + (mag ? 9 : 0);
         const roller = () => 63 + 6 * s.intake;
         // A single vertical road with three stations per mineral tier.
         // World Y decreases as the dozer climbs. Only the viewport moves.
@@ -1507,23 +1634,85 @@
         const keys = ["size", "speed", "crusher", "grip", "wings", "intake"];
         const buttons = [...document.querySelectorAll("#garage button:not(#shop)")];
         const maxLevel = 10;
-        const price = (i) => [50, 65, 80, 55, 75, 90][i] * (1 + s[keys[i]]) ** 2;
+        const price = (i) => Math.ceil([18, 20, 26, 22, 25, 30][i] * (1 + 0.55 * s[keys[i]]) ** 2);
         function purchase(i) {
-          if (s[keys[i]] >= maxLevel || game.gold < price(i)) return;
-          game.gold -= price(i);
+          if (s[keys[i]] >= maxLevel || s.parts < price(i)) return;
+          s.parts -= price(i);
           s[keys[i]]++;
           save();
         }
         buttons.forEach((button, i) => (button.onclick = () => purchase(i)));
         const workshop = $("#workshop");
+        let panel = "fleet";
+        for (const tab of document.querySelectorAll("#tabs button")) {
+          tab.onclick = () => {
+            panel = tab.dataset.panel;
+            customize();
+          };
+        }
+        $("#vehicle").onclick = () => {
+          if (!s.hasLoader) {
+            if (!ready()) return;
+            s.parts -= buildPrice;
+            s.hasLoader = true;
+            s.loader = true;
+          } else s.loader = !s.loader;
+          save();
+          customize();
+        };
         $("#shop").onclick = () => {
+          panel = "fleet";
           release(true);
           workshop.showModal();
           customize();
         };
         $("#return").onclick = () => workshop.close();
         function customize() {
-          $("#balance").textContent = finishes[s.paint][0] + " • " + game.gold + " gold";
+          for (const tab of document.querySelectorAll("#tabs button")) {
+            const selected = tab.dataset.panel === panel;
+            tab.setAttribute("aria-pressed", selected);
+            $("#" + tab.dataset.panel).hidden = !selected;
+          }
+          $("#balance").textContent =
+            (panel === "fleet" && !s.hasLoader ? "Preview" : model()) +
+            " • " +
+            finishes[s.paint][0] +
+            " • " +
+            s.parts +
+            " parts";
+          $("#model").textContent = s.hasLoader ? model() : "Next vehicle • Mag Loader";
+          $("#spec").textContent =
+            s.hasLoader && !s.loader
+              ? "Original crawler with shared equipment."
+              : "Magnetic pull, wider blade and double traction under load.";
+          $("#vehicle").textContent = s.hasLoader
+            ? "Switch to " + (s.loader ? "Dozer" : "Mag Loader")
+            : "Build Mag Loader • 120 parts";
+          $("#vehicle").disabled = !s.hasLoader && !ready();
+          $("#requirement").textContent = s.hasLoader
+            ? "Magnet rank " +
+              rank() +
+              "/5" +
+              (rank() < 5 ? " • Complete an order to improve range" : " • Maximum range")
+            : Math.min(s.crushed, buildGoal) +
+              " / 40 rocks crushed • " +
+              Math.min(s.parts, buildPrice) +
+              " / 120 parts";
+          $("#orders").innerHTML =
+            "Order " +
+            (s.orders + 1) +
+            " • Crush " +
+            s.orderProgress +
+            "/" +
+            quota() +
+            " • +" +
+            bonus() +
+            " parts<progress value='" +
+            s.orderProgress +
+            "' max='" +
+            quota() +
+            "'></progress>";
+          $("#shop").classList.toggle("ready", ready());
           $("#styles").replaceChildren(
             ...finishes.map(([name, color], i) => {
               const b = document.createElement("button");
@@ -1552,9 +1741,9 @@
               detail.style.color = "#ffe076";
               detail.style.fontSize = "12px";
               detail.textContent =
-                "Level " + lv + "/10" + (lv === maxLevel ? "" : " • " + price(i) + " gold");
+                "Level " + lv + "/10" + (lv === maxLevel ? "" : " • " + price(i) + " parts");
               b.append(detail);
-              b.disabled = lv === maxLevel || game.gold < price(i);
+              b.disabled = lv === maxLevel || s.parts < price(i);
               b.onclick = () => {
                 purchase(i);
                 customize();
@@ -1566,15 +1755,16 @@
           c.clearRect(0, 0, 220, 216);
           c.save();
           c.translate(110, 128);
-          c.scale(1.38, 1.38);
-          machine(true);
+          const zoom = Math.min(1.4, 106 / (blade(true) + 9));
+          c.scale(zoom, zoom);
+          machine(true, s.loader || (!s.hasLoader && panel === "fleet"));
           c.restore();
           c = ctx;
         }
         const unlock = $("#unlock");
         unlock.onclick = () => {
-          if (s.level >= lastTier || !nearGate() || game.gold < prices[s.level + 1]) return;
-          game.gold -= prices[++s.level];
+          if (s.level >= lastTier || !nearGate() || s.parts < prices[s.level + 1]) return;
+          s.parts -= prices[++s.level];
           release(true);
           save();
         };
@@ -1584,15 +1774,32 @@
             (Math.abs(dy) < 55 ? (x > 200 ? "←" : "→") : dy < 0 ? "↑" : "↓") +
             " Crusher " +
             (nearest() + 1);
-          const tip = nearGate()
-            ? s.level === lastTier
-              ? "Summit reached • " + route
-              : game.gold >= prices[s.level + 1]
-                ? "Gate reached • Tap Unlock above"
-                : "Need " + format(prices[s.level + 1] - game.gold) + " gold • " + route
-            : s.queue.length
-              ? "Crushing • " + s.queue.length + " left"
-              : "Push ore into the rollers • " + route;
+          $("#shop").classList.toggle("ready", ready());
+          const tip =
+            time < until
+              ? notification
+              : ready()
+                ? "Garage • Build Mag Loader now"
+                : nearGate()
+                  ? s.level === lastTier
+                    ? "Summit reached • " + route
+                    : s.parts >= prices[s.level + 1]
+                      ? "Gate reached • Tap Unlock above"
+                      : "Need " + format(prices[s.level + 1] - s.parts) + " parts • " + route
+                  : s.queue.length
+                    ? "Crushing • " + s.queue.length + " left"
+                    : !s.hasLoader && s.crushed === 0
+                      ? "Push ore into the rollers • " + route
+                      : !s.hasLoader && s.crushed < buildGoal
+                        ? "Mag Loader • " + s.crushed + "/40 rocks • " + route
+                        : "Order " +
+                          (s.orders + 1) +
+                          " • " +
+                          s.orderProgress +
+                          "/" +
+                          quota() +
+                          " • " +
+                          route;
           box(0, 659, 450, 35, "#161e34", 0);
           text(tip, 225, 677, 16, "#fff", true);
           const set = (el, value) => {
@@ -1606,11 +1813,11 @@
                 ? "Unlock " + names[s.level + 1] + " • " + prices[s.level + 1]
                 : "↑ " + names[s.level + 1] + " gate • " + Math.ceil((y - limit()) / 10) + " m",
           );
-          unlock.disabled = s.level === lastTier || !nearGate() || game.gold < prices[s.level + 1];
+          unlock.disabled = s.level === lastTier || !nearGate() || s.parts < prices[s.level + 1];
           buttons.forEach((button, i) => {
             const lv = s[keys[i]],
               max = lv === maxLevel;
-            button.disabled = max || game.gold < price(i);
+            button.disabled = max || s.parts < price(i);
             set(
               button.querySelector("small"),
               ["Width " + blade() * 2, "Speed " + (lv + 1), "Rate " + (lv + 1)][i],
@@ -1675,7 +1882,8 @@
               const turn = Math.atan2(dx, -dy) - angle;
               const delta = Math.atan2(Math.sin(turn), Math.cos(turn));
               angle += clamp(delta, -5 * dt, 5 * dt);
-              const speed = (158 + 17 * s.speed) / (1 + pressure / (5 + 3 * s.grip));
+              const speed =
+                (158 + 17 * s.speed) / (1 + pressure / ((5 + 3 * s.grip) * (s.loader ? 2 : 1)));
               const move = Math.min(d, dt * speed * Math.max(0, Math.cos(delta)));
               x += (dx / d) * move;
               y += (dy / d) * move;
@@ -1686,6 +1894,17 @@
             width = blade();
           let load = 0;
           for (const a of near) {
+            // Pull sideways toward the blade centerline, leaving forward
+            // movement to the mechanical blade and the collision solver.
+            if (s.loader && target) {
+              const u = (a.x - x) * cos + (a.y - y) * sin;
+              const v = (a.x - x) * sin - (a.y - y) * cos;
+              if (v > 40 && v < field() && Math.abs(u) < width + 44) {
+                const pull = clamp(u, -55, 55) * dt * 3.4;
+                a.x -= cos * pull;
+                a.y -= sin * pull;
+              }
+            }
             a.ox = a.x;
             a.oy = a.y;
             a.x += (a.vx || 0) * dt;
@@ -1806,7 +2025,7 @@
             Object.assign(s, { x, y, angle });
           }
           if (s.queue.length && (grind -= dt) <= 0) {
-            const v = credit(values[s.queue.shift()]);
+            const v = processOre(s.queue.shift());
             grind = 0.17 / (1 + s.crusher * 0.55);
             particles.push({ x: 225 + rand() * 44, y: mill(s.lastDock || 0) - 15, v, life: 0.65 });
             if (!s.queue.length) save();
@@ -1876,14 +2095,36 @@
           }
         c = ctx;
         // Paint kits have distinct cab roofs, trim, lamps and blade patterns.
-        function machine(preview = false) {
+        function machine(preview = false, mag = s.loader) {
           c.save();
           if (!preview) {
             c.translate(x, y);
             c.rotate(angle);
           }
           const [, paint, accent, shadow] = finishes[s.paint],
-            w = blade();
+            w = blade(mag);
+          if (mag) {
+            for (const side of [-1, 1]) {
+              box(side * 28 - 6, -21, 12, 51, "#192a46");
+              box(side * 28 - 4, -17, 8, 41, shadow);
+              for (let n = 0; n < 6; n++) box(side * 28 - 4, -14 + n * 6, 8, 3, "#74fff9");
+            }
+            if (target || preview) {
+              c.save();
+              c.strokeStyle = "#86ffff";
+              c.lineWidth = 2;
+              c.setLineDash([6, 6]);
+              c.lineDashOffset = -time * 35;
+              for (const side of [-1, 1])
+                for (let n = 0; n < 3; n++) {
+                  c.beginPath();
+                  c.moveTo(side * (w + 6 + n * 12), -(preview ? 88 : field()) + n * 8);
+                  c.quadraticCurveTo(side * (w + 4), -70, side * (w - 21 + n * 6), -40);
+                  c.stroke();
+                }
+              c.restore();
+            }
+          }
           box(-26, -21, 54, 56, "#110c2088", 12);
           for (const sign of [-1, 1]) {
             const edge = sign * 19;
@@ -1923,9 +2164,16 @@
             box(i, -41, 5, 5, "#ecf7ff", 1);
             if (s.paint) poly(shadow, i, -35, i + 5, -35, i + 2, -30, i - 3, -30);
           }
+          if (mag) {
+            box(-w, -38, w * 2, 8, "#162e45");
+            for (let i = -w + 4; i < w - 5; i += 10) box(i, -37, 6, 6, "#63fffc", 2);
+            box(-12, 8, 24, 16, "#162e45");
+            for (const edge of [-7, 7]) box(edge - 2, 10, 5, 9, "#63fffc");
+            box(-9, 17, 19, 4, "#63fffc");
+          }
           for (const edge of [-w, w]) {
-            box(edge - 3, -38 - lip(), 6, 14 + lip(), shadow, 2);
-            box(edge - 2, -38 - lip(), 4, 9 + lip(), accent, 2);
+            box(edge - 3, -38 - lip(mag), 6, 14 + lip(mag), shadow, 2);
+            box(edge - 2, -38 - lip(mag), 4, 9 + lip(mag), accent, 2);
           }
           c.restore();
         }
@@ -1991,7 +2239,7 @@
               text(
                 tier === names.length
                   ? "SUMMIT • END OF MINE"
-                  : names[tier].toUpperCase() + " LOCKED • " + prices[tier] + " GOLD",
+                  : names[tier].toUpperCase() + " LOCKED • " + prices[tier] + " PARTS",
                 200,
                 gy,
                 15,
@@ -2008,7 +2256,7 @@
           machine();
           for (let p of particles) {
             if (p.v) {
-              c.fillStyle = "#ffef68";
+              c.fillStyle = "#91fff4";
               c.fillText("+" + p.v, p.x, p.y - 95 * (0.65 - p.life));
             }
           }

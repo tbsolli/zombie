@@ -2,15 +2,15 @@
 
 <p align="center"><strong><a href="https://tbsolli.github.io/zombie/">Play Grave Shift</a></strong> · <a href="#how-to-play">How to play</a> · <a href="#run-locally">Run locally</a> · <a href="https://tbsolli.github.io/">All projects</a></p>
 
-Send a zombie crew up a mine shaft, then take the wheel of a bulldozer while they work. Both mines share a gold balance, so a good run at the crusher can buy the Power upgrade your crew needs.
+Send a zombie crew up a mine shaft, then take the wheel of a bulldozer while they work. Zombies earn **gold** for hiring and mining upgrades. Crushers produce **parts** for vehicles, equipment and gates.
 
 <p align="center">
   <img src="docs/mine.png" width="31%" alt="Zombie miners below the first shaft with TNT, treasure chests and gold veins">
   <img src="docs/dozer.png" width="31%" alt="A yellow bulldozer pushing silver toward the first crusher">
-  <img src="docs/garage.png" width="31%" alt="Garage with the Neon finish selected and three equipment upgrades">
+  <img src="docs/garage.png" width="31%" alt="Mag Loader with its magnetic blade and the next crusher order">
 </p>
 
-## Two mines, one gold balance
+## Two mines, two ways to progress
 
 | Zombie Mine | Dozer | Garage |
 | --- | --- | --- |
@@ -18,11 +18,15 @@ Send a zombie crew up a mine shaft, then take the wheel of a bulldozer while the
 
 ## How to play
 
-**Zombie Mine** — Tap an exposed block or drag a zombie onto it. Miners keep digging after the block breaks. Hit a TNT barrel to start a chain reaction. Clear the shaft to climb, and upgrade Power every three shafts.
+**Zombie Mine** — Tap an exposed block or drag a zombie onto it. Miners keep digging after the block breaks. Hit a TNT barrel to start a chain reaction. Clear the shaft to climb, and upgrade Power every three shafts. If your crew hits a Power lock without enough gold, a recovery shift automatically covers the shortfall.
 
 **Crew** — Merge two miners of the same level. If all eight slots are full and every miner has a different level, select a miner and choose **Buy & merge**. You can also sell a miner to free a slot.
 
 **Dozer** — Hold above the blade to drive uphill. Steer gently to keep the pile together and push it into the purple rollers. Drive up to a striped gate to unlock the next mineral tier. There are 24 stages from Silver to Opal.
+
+**Mag Loader** — Crush 40 rocks and spend 120 parts in **Garage → Vehicles**. Its wider blade pulls ore inward as you drive. Switch back to the Dozer for free at any time. Equipment upgrades carry over.
+
+**Crusher orders** — Each order automatically pays bonus parts. Orders 3–7 also extend the magnetic field by one rank each. The first 40 silver rocks and their two order bonuses earn 130 parts.
 
 **Garage** — Widen the blade, improve traction, or fit side guards to keep stones from spilling. Try any of the six free finishes.
 
